@@ -26,7 +26,7 @@ import java.util.Set;
 
 public abstract class System<Context> {
 
-    public Set<Integer> entities = new HashSet<>();
+    public Set<Integer> entities = java.util.concurrent.ConcurrentHashMap.newKeySet();
     protected Set<Class<? extends Component>> requiredComponents = new HashSet<>();
     protected final FoolsEngine INSTANCE;
     protected Context context;

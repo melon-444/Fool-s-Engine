@@ -68,13 +68,13 @@ public class TesECSRenderFlow {
 
         private final Window win = INSTANCE.mainWindow;
         private final InputManager input;
-        private final Action moveForward   = () -> SignalType.BUTTON;
-        private final Action moveBackward  = () -> SignalType.BUTTON;
-        private final Action moveLeft      = () -> SignalType.BUTTON;
-        private final Action moveRight     = () -> SignalType.BUTTON;
-        private final Action moveUp        = () -> SignalType.BUTTON;
-        private final Action moveDown      = () -> SignalType.BUTTON;
-        private final Action lookDelta     = () -> SignalType.AXIS_2DDel;
+        private final Action moveForward   = Action.of(SignalType.BUTTON);
+        private final Action moveBackward  = Action.of(SignalType.BUTTON);
+        private final Action moveLeft      = Action.of(SignalType.BUTTON);
+        private final Action moveRight     = Action.of(SignalType.BUTTON);
+        private final Action moveUp        = Action.of(SignalType.BUTTON);
+        private final Action moveDown      = Action.of(SignalType.BUTTON);
+        private final Action lookDelta     = Action.of(SignalType.AXIS_2DDel);
 
         private final SparseSet<TransformComponent> camTrans;
         private final SparseSet<CameraComponent> cameras;
@@ -123,7 +123,7 @@ public class TesECSRenderFlow {
             if(ctx == null) throw new NullPointerException("TransformComponent is null.");
 
             Vector2f mouseDelta = win.getCursorMode() == CursorMode.DISABLED
-                    ? input.getActionAxis2DDelta(lookDelta)
+                    ? input.getFixedActionAxis2DDelta(lookDelta)
                     : new Vector2f(0.0f);
             boolean transformChanged = false;
             if (mouseDelta.lengthSquared() > 0.0f) {
@@ -148,12 +148,12 @@ public class TesECSRenderFlow {
             right.set(lookDir).cross(worldUp).normalize();
 
             tmpMove.set(0);
-            if (input.isActionDown(moveForward))  tmpMove.add(lookDir);
-            if (input.isActionDown(moveBackward)) tmpMove.sub(lookDir);
-            if (input.isActionDown(moveRight))    tmpMove.add(right);
-            if (input.isActionDown(moveLeft))     tmpMove.sub(right);
-            if (input.isActionDown(moveUp))       tmpMove.add(worldUp);
-            if (input.isActionDown(moveDown))     tmpMove.sub(worldUp);
+            if (input.isFixedActionDown(moveForward))  tmpMove.add(lookDir);
+            if (input.isFixedActionDown(moveBackward)) tmpMove.sub(lookDir);
+            if (input.isFixedActionDown(moveRight))    tmpMove.add(right);
+            if (input.isFixedActionDown(moveLeft))     tmpMove.sub(right);
+            if (input.isFixedActionDown(moveUp))       tmpMove.add(worldUp);
+            if (input.isFixedActionDown(moveDown))     tmpMove.sub(worldUp);
 
             if (tmpMove.lengthSquared() > 1e-12f) {
                 tmpMove.normalize().mul(MOVE_SPEED * dt);
@@ -271,21 +271,22 @@ public class TesECSRenderFlow {
         scene.setBackGroundColor(lightEnv.getAmbient().x, lightEnv.getAmbient().y, lightEnv.getAmbient().z, 1.0f);
 
         InputManager input = foolsEngine.serviceFactory.createInputManager(win);
+        scheduler.manageInput(input);
         win.setCursorMode(CursorMode.DISABLED);
 
-        Action spawnDirLight = () -> SignalType.BUTTON;
-        Action spawnPointLight = () -> SignalType.BUTTON;
-        Action spawnSpotLight = () -> SignalType.BUTTON;
-        Action clearLights = () -> SignalType.BUTTON;
-        Action ambientUp = () -> SignalType.BUTTON;
-        Action ambientDown = () -> SignalType.BUTTON;
-        Action exit = () -> SignalType.BUTTON;
-        Action spawnShadowDirLight = () -> SignalType.BUTTON;
-        Action spawnShadowSpotLight = () -> SignalType.BUTTON;
-        Action switchMouseMode = () -> SignalType.BUTTON;
-        Action switchDebugWindow = () -> SignalType.BUTTON;
-        Action switchFullscreen = () -> SignalType.BUTTON;
-        Action toggleWhiteboard = () -> SignalType.BUTTON;
+        Action spawnDirLight = Action.of(SignalType.BUTTON);
+        Action spawnPointLight = Action.of(SignalType.BUTTON);
+        Action spawnSpotLight = Action.of(SignalType.BUTTON);
+        Action clearLights = Action.of(SignalType.BUTTON);
+        Action ambientUp = Action.of(SignalType.BUTTON);
+        Action ambientDown = Action.of(SignalType.BUTTON);
+        Action exit = Action.of(SignalType.BUTTON);
+        Action spawnShadowDirLight = Action.of(SignalType.BUTTON);
+        Action spawnShadowSpotLight = Action.of(SignalType.BUTTON);
+        Action switchMouseMode = Action.of(SignalType.BUTTON);
+        Action switchDebugWindow = Action.of(SignalType.BUTTON);
+        Action switchFullscreen = Action.of(SignalType.BUTTON);
+        Action toggleWhiteboard = Action.of(SignalType.BUTTON);
 
         input.bind(input.getKeyboard(), FoolsEngineKeyCode.J, ambientUp);
         input.bind(input.getKeyboard(), FoolsEngineKeyCode.K, ambientDown);
@@ -340,7 +341,6 @@ public class TesECSRenderFlow {
             long updateElapsedNs = System.nanoTime() - updateStartNs;
             float updateTimeMs = updateElapsedNs / 1e6f;
             foolsEngine.LOGGER.trace("renderStart:%d, renderTimeMs:%f",updateStartNs, updateTimeMs);
-            input.updateFromPolledInputs();
             scheduler.updateUiPointer(win.getPointerState());
             if (ui.isClicked(closeWhiteboard)) {
                 showWhiteboard = false;
@@ -436,7 +436,6 @@ public class TesECSRenderFlow {
                 input.getMouse().flushDeltas();
             }
 
-            input.clearPolledInputs();
         }
 
         imGuiRenderer.close();

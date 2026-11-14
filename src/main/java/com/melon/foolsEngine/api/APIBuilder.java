@@ -5,6 +5,7 @@ import com.melon.foolsEngine.api.windows.Window;
 
 import com.melon.foolsEngine.api.audio.AudioSystem;
 import com.melon.foolsEngine.api.input.InputManager;
+import com.melon.foolsEngine.api.input.MicrophoneInput;
 import com.melon.foolsEngine.api.rendering.render.RenderFrame;
 import com.melon.foolsEngine.api.rendering.render.RenderTarget;
 import com.melon.foolsEngine.api.rendering.resource.Mesh;
@@ -111,6 +112,11 @@ public final class APIBuilder {
         @Override
         public <E> InputManager createInputManager(E env) {
             return graphics.createInputManager(env);
+        }
+
+        @Override
+        public MicrophoneInput openMicrophone(int sampleRate, int bufferSamples) {
+            return graphics.openMicrophone(sampleRate, bufferSamples);
         }
 
         @Override

@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 
 public class SparseSet<Component extends com.melon.foolsEngine.core.ECS.basicComponents.Component> implements Iterable<Component> {
 
-    private final int[] sparseArray;
+    private final java.util.Map<Integer, Integer> sparse = new java.util.HashMap<>();
     private final int[] dense_entity;
     private final Component[] dense_component;
     private int size;
@@ -34,12 +34,10 @@ public class SparseSet<Component extends com.melon.foolsEngine.core.ECS.basicCom
     @SuppressWarnings("unchecked")
     public SparseSet(int size, Class<Component> componentType) {
         if (size <= 0) throw new IllegalArgumentException("Size must be positive");
-        sparseArray = new int[size];
         dense_entity = new int[size];
         Object tmp = Array.newInstance(componentType, size);
         dense_component = (Component[]) tmp;
 
-        Arrays.fill(sparseArray, -1);
         Arrays.fill(dense_entity, -1);
         Arrays.fill(dense_component, null);
     }
@@ -57,7 +55,7 @@ public class SparseSet<Component extends com.melon.foolsEngine.core.ECS.basicCom
         lock.readLock().lock();
         try {
             if (!existsUnsafe(entityID)) return null;
-            return dense_component[sparseArray[entityID]];
+            return dense_component[sparse.get(entityID)];
         } finally {
             lock.readLock().unlock();
         }
@@ -86,8 +84,7 @@ public class SparseSet<Component extends com.melon.foolsEngine.core.ECS.basicCom
     }
 
     private boolean existsUnsafe(int entityID) {
-        int index = sparseArray[entityID];
-        return index != -1 && dense_entity[index] == entityID;
+        return sparse.containsKey(entityID);
     }
 
     public List<Component> snapshot() {
@@ -107,7 +104,7 @@ public class SparseSet<Component extends com.melon.foolsEngine.core.ECS.basicCom
         lock.writeLock().lock();
         try {
             if (existsUnsafe(entityID))
-                dense_component[sparseArray[entityID]] = component;
+                dense_component[sparse.get(entityID)] = component;
             else
                 throw new IllegalArgumentException("Entity " + entityID + " does not exist");
         } finally {
@@ -121,7 +118,10 @@ public class SparseSet<Component extends com.melon.foolsEngine.core.ECS.basicCom
             if (existsUnsafe(entityID)) {
                 throw new IllegalArgumentException("Entity " + entityID + " already has this component type");
             }
-            sparseArray[entityID] = size;
+            if (entityID < 0 || size == dense_entity.length) {
+                throw new IllegalArgumentException("Invalid entity ID or component storage is full: " + entityID);
+            }
+            sparse.put(entityID, size);
             dense_entity[size] = entityID;
             dense_component[size] = component;
             size++;
@@ -135,17 +135,17 @@ public class SparseSet<Component extends com.melon.foolsEngine.core.ECS.basicCom
         try {
             if (!existsUnsafe(entityID)) return;
 
-            int compIndex = sparseArray[entityID];
+            int compIndex = sparse.get(entityID);
             int lastIndex = size - 1;
             int lastEntity = dense_entity[lastIndex];
 
             dense_component[compIndex] = dense_component[lastIndex];
             dense_entity[compIndex] = lastEntity;
-            sparseArray[lastEntity] = compIndex;
+            sparse.put(lastEntity, compIndex);
 
             dense_component[lastIndex] = null;
             dense_entity[lastIndex] = -1;
-            sparseArray[entityID] = -1;
+            sparse.remove(entityID);
             size--;
         } finally {
             lock.writeLock().unlock();

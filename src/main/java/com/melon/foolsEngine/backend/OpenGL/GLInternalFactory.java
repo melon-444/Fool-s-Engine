@@ -21,6 +21,8 @@ import com.melon.foolsEngine.backend.OpenGL.imgui.ImGuiRenderer;
 
 import com.melon.foolsEngine.api.InternalFactoryStub;
 import com.melon.foolsEngine.api.input.InputManager;
+import com.melon.foolsEngine.api.input.MicrophoneInput;
+import com.melon.foolsEngine.backend.OpenAL.OpenALCapture;
 import com.melon.foolsEngine.api.rendering.render.RenderFrame;
 import com.melon.foolsEngine.api.rendering.render.RenderTarget;
 import com.melon.foolsEngine.api.rendering.resource.Mesh;
@@ -101,6 +103,11 @@ public class GLInternalFactory extends InternalFactoryStub {
             return im;
         }
         throw new IllegalArgumentException("OpenGL implementation needs Window instance instead of " + env.getClass().getName());
+    }
+
+    @Override
+    public MicrophoneInput openMicrophone(int sampleRate, int bufferSamples) {
+        return OpenALCapture.openDefault(sampleRate, bufferSamples);
     }
 
     @Override

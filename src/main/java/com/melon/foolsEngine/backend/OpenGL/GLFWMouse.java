@@ -40,6 +40,7 @@ class GLFWMouse implements InputDevice<Window> {
     private boolean firstMouse = true;
 
     private final Map<Integer, Boolean> mouseButton = new HashMap<>();
+    private final Map<Integer, Integer> buttonPresses = new HashMap<>();
     private final Map<Integer, Float> mouseWheel = new HashMap<>();
     private final Map<Integer, Float> mouseWheelDel = new HashMap<>();
     private final Map<Integer, Vector2f> mousePosition = new HashMap<>();
@@ -48,6 +49,11 @@ class GLFWMouse implements InputDevice<Window> {
     @Override
     public boolean getButton(FoolsEngineKeyCode id) {
         return mouseButton.getOrDefault(id.getId(), false);
+    }
+
+    @Override
+    public int getButtonPressCount(FoolsEngineKeyCode id) {
+        return buttonPresses.getOrDefault(id.getId(), 0);
     }
 
     @Override
@@ -76,7 +82,7 @@ class GLFWMouse implements InputDevice<Window> {
 
     @Override
     public void endFrame() {
-        mouseButton.clear();
+        buttonPresses.clear();
         mouseWheel.clear();
         mouseWheelDel.clear();
         mousePosition.clear();
@@ -112,6 +118,7 @@ class GLFWMouse implements InputDevice<Window> {
                     break;
                 case GLFW_PRESS:
                     mouseButton.put(button, true);
+                    buttonPresses.merge(button, 1, Integer::sum);
                     ImGuiHelper.setMousePress(button, true);
                     break;
                 case GLFW_REPEAT:

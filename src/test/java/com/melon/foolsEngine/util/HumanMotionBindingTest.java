@@ -24,6 +24,38 @@ class HumanMotionBindingTest {
     private static final Path LIBRARY = Path.of("src/test/resources/hmanimation");
 
     @Test
+    void repairsMaleWalkBeforeBindingAndLooping() {
+        var modelFile = LIBRARY.resolve("Models/HumanM_Model.fbx");
+        var motionFile = LIBRARY.resolve("Animations/Male/Movement/Walk/HumanM@Walk01_Forward.fbx");
+        assumeTrue(Files.isRegularFile(modelFile) && Files.isRegularFile(motionFile));
+        var model = MeshImporter.load(modelFile);
+        var source = MeshImporter.loadAnimation(motionFile);
+        var raw = source.clips().getFirst();
+        var repaired = FbxRotationRepair.restoreBakedFrames(raw, 30);
+        var bound = AnimationBinding.bind(repaired, source.skeleton(), model.skeleton(), Set.of("B-spineProxy"));
+        assertEquals(55, bound.tracks().size());
+        double repairedStep = bound.tracks().values().stream()
+                .mapToDouble(track -> largestRotationStep(track.rotations())).max().orElseThrow();
+        assertTrue(repairedStep < 40, "Largest rotation step: " + repairedStep);
+        var player = new AnimationPlayer(model.skeleton());
+        var part = model.parts().stream().filter(p -> p.skin() != null).findFirst().orElseThrow();
+        var component = new SkeletalAnimationComponent(player, part.skin(), part.node());
+        player.play(bound, true);
+        player.advance(bound.durationSeconds() - 0.000001);
+        float[] last = component.deformedVertices();
+        player.advance(0.000002);
+        assertEquals(0.000001, player.timeSeconds(), 1e-9);
+        float[] looped = component.deformedVertices();
+        float seam = 0;
+        for (int i = 0; i < last.length; i += part.mesh().layout().stride()) {
+            for (int axis = 0; axis < 3; axis++) {
+                seam = Math.max(seam, Math.abs(last[i + axis] - looped[i + axis]));
+            }
+        }
+        assertTrue(seam < 0.01f, "Largest vertex coordinate step at loop seam: " + seam);
+    }
+
+    @Test
     void rejectsSameNameWithDifferentBindPose() {
         var root = new Skeleton.Joint("scene", -1, new Matrix4f());
         var source = new Skeleton(List.of(root, new Skeleton.Joint("hip", 0, new Matrix4f())));

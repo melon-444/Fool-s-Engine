@@ -19,99 +19,139 @@ import com.melon.foolsEngine.core.ECS.basicComponents.Component;
 import com.melon.foolsEngine.core.FoolsEngine;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.ComponentAddedEvent;
+import com.melon.foolsEngine.core.events.builtInEvents.ComponentRemovedEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.EntityCreatedEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.EntityDestroyedEvent;
 import com.melon.foolsEngine.util.Signature;
 import com.melon.foolsEngine.util.SparseSet;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 
 public class EntityManager {
+    private final FoolsEngine engine;
+    private final LinkedHashMap<Integer, Signature> signatures = new LinkedHashMap<>();
+    private long nextId;
 
-    private final FoolsEngine Instance;
-
-    private int livingEntityCount = 0;
-
-    public Signature[] getEntitySignatures() {
-        if(livingEntityCount == 0) return new Signature[0];
-        return Arrays.copyOfRange(signatures, 0, livingEntityCount);
+    public EntityManager(FoolsEngine engine) {
+        this.engine = engine;
     }
 
-    private final Signature[] signatures;
-
-    public EntityManager(FoolsEngine engineInstance) {
-        this.Instance = engineInstance;
-        signatures = new Signature[Instance.MAX_ENTITIES];
+    /** Signatures in creation order. Use query() for the corresponding stable IDs. */
+    public synchronized Signature[] getEntitySignatures() {
+        return signatures.values().stream().map(Signature::copy).toArray(Signature[]::new);
     }
 
-    public int createEntity() {
+    public synchronized boolean isAlive(int entity) {
+        return signatures.containsKey(entity);
+    }
 
-        if(livingEntityCount >= Instance.MAX_ENTITIES)
-            throw new RuntimeException("Too many entities");
+    public synchronized int createEntity() {
+        checkCapacity(1);
+        return addEntity(EventBus.get("SystemBus"));
+    }
 
-        int id = livingEntityCount++;
+    /** Creates empty entities as a batch. Capacity is checked before any entity is created. */
+    public synchronized int[] createEntities(int count) {
+        if (count < 0) throw new IllegalArgumentException("Negative entity count");
+        checkCapacity(count);
+        int[] ids = new int[count];
+        var bus = EventBus.get("SystemBus");
+        for (int i = 0; i < count; i++) ids[i] = addEntity(bus);
+        return ids;
+    }
 
-        signatures[id] = new Signature(Instance.MAX_COMPONENTS);
+    private void checkCapacity(int count) {
+        if (count > engine.MAX_ENTITIES - signatures.size()) {
+            throw new IllegalStateException("Too many entities");
+        }
+        if (nextId + count > (long) Integer.MAX_VALUE + 1) {
+            throw new IllegalStateException("Entity ID space exhausted");
+        }
+    }
 
-        EventBus bus = EventBus.get("SystemBus");
+    private int addEntity(EventBus bus) {
+        int id = (int) nextId++;
+        var signature = new Signature(engine.MAX_COMPONENTS);
+        signatures.put(id, signature);
+        engine.systemManager.entitySignatureChanged(id, signature);
         if (bus != null) bus.emit(new EntityCreatedEvent(id));
-
         return id;
     }
 
-    public void destroyEntity(int entity) {
-        if (entity < 0 || entity >= livingEntityCount) {
-            throw new IllegalArgumentException("Entity is not alive: " + entity);
-        }
-        int lastIndex = livingEntityCount - 1;
-        Instance.componentManager.clearComponentFromSet(entity, lastIndex);
-        Instance.systemManager.removeEntity(lastIndex);
-        if (entity < lastIndex) {
-            signatures[entity] = signatures[lastIndex];
-            Instance.systemManager.entitySignatureChanged(entity, signatures[entity]);
-        }
-        signatures[lastIndex] = null;
-        livingEntityCount = lastIndex;
-
-        EventBus bus = EventBus.get("SystemBus");
+    public synchronized void destroyEntity(int entity) {
+        requireAlive(entity);
+        engine.componentManager.clearComponentFromSet(entity);
+        engine.systemManager.removeEntity(entity);
+        signatures.remove(entity);
+        var bus = EventBus.get("SystemBus");
         if (bus != null) bus.emit(new EntityDestroyedEvent(entity));
     }
 
-    public Signature getSignature(int entity) {
-        return signatures[entity];
+    public synchronized Signature getSignature(int entity) {
+        return requireAlive(entity).copy();
     }
 
-
-    public <T extends Component> void bindComponent(int entityID, T component) {
-        SparseSet<T> set = getSet(component.getClass());
-        set.createComponent(entityID, component);
-        updateSignature(entityID, component);
-
-        EventBus bus = EventBus.get("SystemBus");
-        if (bus != null) bus.emit(new ComponentAddedEvent(entityID, component));
+    /** Returns a snapshot of live IDs that have every requested component type. */
+    @SafeVarargs
+    public final synchronized List<Integer> query(Class<? extends Component>... types) {
+        var required = new Signature(engine.MAX_COMPONENTS);
+        for (var type : types) {
+            var signature = engine.componentManager.getComponentSignature(type);
+            if (signature == null) return List.of();
+            required.mix(signature);
+        }
+        var result = new ArrayList<Integer>();
+        signatures.forEach((id, signature) -> {
+            if (signature.matches(required)) result.add(id);
+        });
+        return List.copyOf(result);
     }
 
-
-    public <T extends Component> void setComponent(int entityID, T component) {
-        SparseSet<T> set = getSet(component.getClass());
-        set.setComponent(entityID, component);
-        updateSignature(entityID, component);
+    public synchronized <T extends Component> void bindComponent(int entity, T component) {
+        var signature = requireAlive(entity);
+        getSet(component.getClass()).createComponent(entity, component);
+        signature.mix(engine.componentManager.getComponentSignature(component.getClass()));
+        engine.systemManager.entitySignatureChanged(entity, signature);
+        var bus = EventBus.get("SystemBus");
+        if (bus != null) bus.emit(new ComponentAddedEvent(entity, component));
     }
 
-    @SuppressWarnings("unchecked")
-    public <T extends Component> T getComponent(int entityID,Class<T> componentClass) {
-        return (T) getSet(componentClass).get(entityID);
+    public synchronized <T extends Component> void setComponent(int entity, T component) {
+        requireAlive(entity);
+        getSet(component.getClass()).setComponent(entity, component);
     }
 
-    private <T extends Component> void updateSignature(int entityID, T component) {
-        if(component != null)
-            signatures[entityID] = signatures[entityID].mix(Instance.componentManager.getComponentSignature(component.getClass()));
-        Instance.systemManager.entitySignatureChanged(entityID, signatures[entityID]);
+    public synchronized <T extends Component> T getComponent(int entity, Class<T> type) {
+        var set = engine.componentManager.getComponentSparseSet(type);
+        return set == null ? null : set.get(entity);
     }
 
+    /** Removes and returns a component, or returns null if the live entity lacks it. */
+    public synchronized <T extends Component> T removeComponent(int entity, Class<T> type) {
+        var signature = requireAlive(entity);
+        var set = engine.componentManager.getComponentSparseSet(type);
+        T component = set == null ? null : set.get(entity);
+        if (component == null) return null;
+        set.deleteComponent(entity);
+        signature.remove(engine.componentManager.getComponentSignature(type));
+        engine.systemManager.entitySignatureChanged(entity, signature);
+        var bus = EventBus.get("SystemBus");
+        if (bus != null) bus.emit(new ComponentRemovedEvent(entity, component));
+        return component;
+    }
 
-    @SuppressWarnings("unchecked")
-    private <T extends Component> SparseSet<T> getSet(Class<? extends Component> type) {
-        return (SparseSet<T>) Instance.componentManager.getComponentSparseSet(type);
+    private Signature requireAlive(int entity) {
+        var signature = signatures.get(entity);
+        if (signature == null) throw new IllegalArgumentException("Entity is not alive: " + entity);
+        return signature;
+    }
+
+    private SparseSet<Component> getSet(Class<? extends Component> type) {
+        @SuppressWarnings("unchecked")
+        var set = (SparseSet<Component>) engine.componentManager.getComponentSparseSet(type);
+        if (set == null) throw new IllegalArgumentException("Component is not registered: " + type.getName());
+        return set;
     }
 }

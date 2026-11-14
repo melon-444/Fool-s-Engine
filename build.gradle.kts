@@ -122,7 +122,8 @@ tasks.test {
     inputs.property("animationAsset", animationAsset.orElse(""))
     animationAsset.orNull?.takeIf { it.isNotBlank() }?.let { inputs.file(it) }
     inputs.files(fileTree("src/test/resources/hmanimation") {
-        include("Models/*_Model.fbx", "Animations/*/Movement/Sprint/*@Sprint01_Forward.fbx")
+        include("Models/*_Model.fbx", "Animations/*/Movement/Sprint/*@Sprint01_Forward.fbx",
+                "Animations/Male/Movement/Walk/HumanM@Walk01_Forward.fbx")
     })
 }
 

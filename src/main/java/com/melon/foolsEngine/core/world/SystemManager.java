@@ -84,11 +84,8 @@ public class SystemManager {
             }
 
             setSignature(system.getClass(), system.genSignatureFromRequired(Instance.componentManager, Instance.MAX_COMPONENTS));
-            Signature[] entities = Instance.entityManager.getEntitySignatures();
-            for (int i = 0; i < entities.length; i++) {
-                if (entities[i] != null) {
-                    entitySignatureChanged(i, entities[i]);
-                }
+            for (int entity : Instance.entityManager.query()) {
+                entitySignatureChanged(entity, Instance.entityManager.getSignature(entity));
             }
 
             EventBus bus = EventBus.get("SystemBus");

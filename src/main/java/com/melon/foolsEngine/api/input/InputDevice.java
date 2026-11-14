@@ -27,6 +27,8 @@ import org.joml.Vector2f;
 public interface InputDevice<E> {
     /** @return whether the button/key identified by {@code id} is currently held down */
     boolean getButton(FoolsEngineKeyCode id);
+    /** Number of press edges since the last endFrame, or zero for state-only devices. */
+    default int getButtonPressCount(FoolsEngineKeyCode id) { return 0; }
     /** @return the current 1D axis value */
     float getAxis1D(FoolsEngineKeyCode id);
     /** @return the frame-to-frame delta of the 1D axis value */

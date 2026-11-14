@@ -40,6 +40,7 @@ class VKMouse implements InputDevice<Window> {
     private boolean firstMouse = true;
 
     private final Map<Integer, Boolean> mouseButton = new HashMap<>();
+    private final Map<Integer, Integer> buttonPresses = new HashMap<>();
     private final Map<Integer, Float> mouseWheel = new HashMap<>();
     private final Map<Integer, Float> mouseWheelDel = new HashMap<>();
     private final Map<Integer, Vector2f> mousePosition = new HashMap<>();
@@ -48,6 +49,11 @@ class VKMouse implements InputDevice<Window> {
     @Override
     public boolean getButton(FoolsEngineKeyCode id) {
         return mouseButton.getOrDefault(id.getId(), false);
+    }
+
+    @Override
+    public int getButtonPressCount(FoolsEngineKeyCode id) {
+        return buttonPresses.getOrDefault(id.getId(), 0);
     }
 
     @Override
@@ -76,7 +82,7 @@ class VKMouse implements InputDevice<Window> {
 
     @Override
     public void endFrame() {
-        mouseButton.clear();
+        buttonPresses.clear();
         mouseWheel.clear();
         mouseWheelDel.clear();
         mousePosition.clear();
@@ -107,7 +113,10 @@ class VKMouse implements InputDevice<Window> {
         cb_button = glfwSetMouseButtonCallback(window, (win, button, action, mods) -> {
             switch (action) {
                 case GLFW_RELEASE -> mouseButton.put(button, false);
-                case GLFW_PRESS -> mouseButton.put(button, true);
+                case GLFW_PRESS -> {
+                    mouseButton.put(button, true);
+                    buttonPresses.merge(button, 1, Integer::sum);
+                }
                 case GLFW_REPEAT -> {}
             }
         });

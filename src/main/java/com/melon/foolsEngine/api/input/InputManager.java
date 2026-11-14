@@ -25,6 +25,12 @@ public class InputManager {
     private final List<InputDevice<?>> inputDevices = new ArrayList<>();
     private final InputState state = new InputState();
     private final ActionMapping map = new ActionMapping();
+    private final Map<Action, Integer> pendingPresses = new java.util.IdentityHashMap<>();
+    private final Map<Action, Vector2f> pendingDeltas = new java.util.IdentityHashMap<>();
+    private final Map<Action, Vector2f> fixedDeltas = new java.util.IdentityHashMap<>();
+    private final java.util.Set<Action> fixedPresses =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private boolean fixedInputActive;
 
     private InputDevice<?> keyboard;
     private InputDevice<?> mouse;
@@ -88,7 +94,9 @@ public class InputManager {
                     switch (action.Type()) {
                         case BUTTON:
                             state.setDown(action, inputDevice.getButton(id));
-                            state.setPressed(action, state.isDown(action) && !state.isDownLast(action));
+                            int presses = inputDevice.getButtonPressCount(id);
+                            if (presses == 0 && state.isDown(action) && !state.isDownLast(action)) presses = 1;
+                            state.setPressCount(action, presses);
                             break;
                         case AXIS_1D:
                             state.setAxis1D(action, inputDevice.getAxis1D(id));
@@ -115,6 +123,65 @@ public class InputManager {
      */
     public void clearPolledInputs() {
         inputDevices.forEach(InputDevice::endFrame);
+    }
+
+    /** Samples the latest polled events and buffers button edges for fixed updates. */
+    public void sampleFrame(boolean acceptGameplayInput) {
+        try {
+            updateFromPolledInputs();
+            if (acceptGameplayInput) {
+                state.bufferPresses(pendingPresses);
+                state.bufferDeltas(pendingDeltas);
+            } else {
+                pendingPresses.clear();
+                pendingDeltas.clear();
+            }
+        } finally {
+            clearPolledInputs();
+        }
+    }
+
+    /** Publishes at most one queued press per action to all systems in this step. */
+    public void beginFixedStep(boolean acceptGameplayInput) {
+        endFixedStep();
+        if (!acceptGameplayInput) {
+            pendingPresses.clear();
+            pendingDeltas.clear();
+            return;
+        }
+        fixedInputActive = true;
+        fixedDeltas.putAll(pendingDeltas);
+        pendingDeltas.clear();
+        pendingPresses.entrySet().removeIf(entry -> {
+            fixedPresses.add(entry.getKey());
+            if (entry.getValue() == 1) return true;
+            entry.setValue(entry.getValue() - 1);
+            return false;
+        });
+    }
+
+    public void endFixedStep() {
+        fixedInputActive = false;
+        fixedPresses.clear();
+        fixedDeltas.clear();
+    }
+
+    public boolean isFixedActionPressed(Action action) {
+        return fixedPresses.contains(action);
+    }
+
+    public boolean isFixedActionDown(Action action) {
+        return fixedInputActive && state.isDown(action);
+    }
+
+    public float getFixedActionAxis1DDelta(Action action) {
+        var delta = fixedDeltas.get(action);
+        return delta == null ? 0 : delta.x;
+    }
+
+    public Vector2f getFixedActionAxis2DDelta(Action action) {
+        var delta = fixedDeltas.get(action);
+        return delta == null ? new Vector2f() : new Vector2f(delta);
     }
 
     /**

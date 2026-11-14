@@ -29,10 +29,16 @@ import static org.lwjgl.glfw.GLFW.*;
 
 class GLFWKeyBoard implements InputDevice<Window> {
     private final Map<Integer, Boolean> keyboard = new HashMap<>();
+    private final Map<Integer, Integer> buttonPresses = new HashMap<>();
 
     @Override
     public boolean getButton(FoolsEngineKeyCode id) {
         return keyboard.getOrDefault(id.getId(), false);
+    }
+
+    @Override
+    public int getButtonPressCount(FoolsEngineKeyCode id) {
+        return buttonPresses.getOrDefault(id.getId(), 0);
     }
 
     @Override
@@ -61,6 +67,7 @@ class GLFWKeyBoard implements InputDevice<Window> {
 
     @Override
     public void endFrame() {
+        buttonPresses.clear();
     }
 
     @Override
@@ -79,7 +86,10 @@ class GLFWKeyBoard implements InputDevice<Window> {
         cb_key = glfwSetKeyCallback(window, (win, key, scancode, action, mods) -> {
             switch (action) {
                 case GLFW_RELEASE -> keyboard.put(key, false);
-                case GLFW_PRESS -> keyboard.put(key, true);
+                case GLFW_PRESS -> {
+                    keyboard.put(key, true);
+                    buttonPresses.merge(key, 1, Integer::sum);
+                }
                 case GLFW_REPEAT -> {}
             }
             if (key == GLFW_KEY_LEFT_SHIFT || key == GLFW_KEY_RIGHT_SHIFT) {

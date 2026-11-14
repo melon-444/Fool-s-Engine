@@ -26,6 +26,7 @@ class InputState {
 
     private final Map<Action, Boolean> Down = new HashMap<>();
     private final Map<Action, Boolean> Pressed = new HashMap<>();
+    private final Map<Action, Integer> pressCounts = new java.util.IdentityHashMap<>();
     private final Map<Action, Float> Axis1D = new HashMap<>();
     private final Map<Action, Vector2f> Axis2D = new HashMap<>();
     private final Map<Action, Float> Axis1DDelta = new HashMap<>();
@@ -42,6 +43,9 @@ class InputState {
     public void clearSignalCache() {
         SignalFlagCache.clear();
         Pressed.clear();
+        pressCounts.clear();
+        Axis1DDelta.clear();
+        Axis2DDelta.clear();
     }
 
     public void setDown(Action action, boolean down){
@@ -104,6 +108,19 @@ class InputState {
     }
     public boolean isPressed(Action action){
         return Pressed.getOrDefault(action,false);
+    }
+    void setPressCount(Action action, int count) {
+        setPressed(action, count > 0);
+        if (count > 0) pressCounts.merge(action, count, Integer::sum);
+    }
+
+    void bufferPresses(Map<Action, Integer> pending) {
+        pressCounts.forEach((action, count) -> pending.merge(action, count, Integer::sum));
+    }
+
+    void bufferDeltas(Map<Action, Vector2f> pending) {
+        Axis1DDelta.forEach((action, value) -> pending.computeIfAbsent(action, key -> new Vector2f()).add(value, 0));
+        Axis2DDelta.forEach((action, value) -> pending.computeIfAbsent(action, key -> new Vector2f()).add(value));
     }
     public float getAxis1D(Action action){
         return Axis1D.getOrDefault(action,0.0f);

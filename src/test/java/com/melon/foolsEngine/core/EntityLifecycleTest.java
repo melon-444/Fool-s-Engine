@@ -26,7 +26,7 @@ class EntityLifecycleTest {
     }
 
     @Test
-    void registrationAndCompactionKeepComponentAndSystemMembershipConsistent() {
+    void stableIdsSurviveDeletionAndComponentQueriesTrackMembership() {
         var bus = EventBus.get("SystemBus");
         if (bus == null) bus = EventBus.create("SystemBus");
         var engine = new FoolsEngine(8, 32, 1, 1, true, null);
@@ -53,16 +53,24 @@ class EntityLifecycleTest {
             assertSame(marker, entities.getComponent(last, Marker.class));
 
             entities.destroyEntity(middle);
-            assertEquals(Set.of(middle), markerSystem.entities);
-            assertEquals(Set.of(first, middle), allEntities.entities);
-            assertSame(marker, entities.getComponent(middle, Marker.class));
+            assertEquals(Set.of(last), markerSystem.entities);
+            assertEquals(Set.of(first, last), allEntities.entities);
+            assertFalse(entities.isAlive(middle));
+            assertSame(marker, entities.getComponent(last, Marker.class));
             assertEquals(1, components.getSize());
-            assertThrows(IllegalArgumentException.class, () -> entities.destroyEntity(last));
+            assertThrows(IllegalArgumentException.class, () -> entities.destroyEntity(middle));
             assertThrows(IllegalArgumentException.class, () -> entities.destroyEntity(-1));
-            entities.destroyEntity(middle);
+            assertEquals(java.util.List.of(last), entities.query(Marker.class));
+            assertSame(marker, entities.removeComponent(last, Marker.class));
             assertTrue(markerSystem.entities.isEmpty());
-            assertEquals(Set.of(first), allEntities.entities);
             assertEquals(0, components.getSize());
+            entities.destroyEntity(last);
+            int[] batch = entities.createEntities(7);
+            assertTrue(batch[0] > last);
+            assertFalse(entities.isAlive(last));
+            assertTrue(allEntities.entities.contains(batch[6]));
+            assertThrows(IllegalStateException.class, () -> entities.createEntities(1));
+            assertEquals(8, entities.query().size());
         } finally {
             bus.removeListener(engine.systemScheduler);
             engine.systemScheduler.shutdown();

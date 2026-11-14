@@ -74,6 +74,18 @@ public class Signature {
         return this;
     }
 
+    public Signature remove(Signature target) {
+        lenCheck(target);
+        for (int i = 0; i < bits.length; i++) bits[i] &= ~target.bits[i];
+        return this;
+    }
+
+    public Signature copy() {
+        var copy = new Signature(bits.length * Long.SIZE);
+        System.arraycopy(bits, 0, copy.bits, 0, bits.length);
+        return copy;
+    }
+
     private void lenCheck(Signature target){
         if(target.bits.length != bits.length) throw new RuntimeException("Signature length didn't match");
     }

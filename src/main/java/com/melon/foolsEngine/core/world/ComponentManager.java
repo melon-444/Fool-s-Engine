@@ -71,43 +71,19 @@ public class ComponentManager {
         return componentSignature.get(componentClass);
     }
 
-    /**
-     * Swaps the component data of the last entity into the destroyed entity's slot,
-     * then properly deletes the last entity's entry. Respects cases where either
-     * entity may not have the component type.
-     *
-     * @param entityID the destroyed entity
-     * @param lastIndex the last entity being compacted
-     */
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    /** @deprecated Entity IDs no longer move when another entity is removed. */
+    @Deprecated
     public void clearComponentFromSet(int entityID, int lastIndex) {
-        EventBus bus = EventBus.get("SystemBus");
+        clearComponentFromSet(entityID);
+    }
 
-        if (entityID == lastIndex) {
-            for (var set : componentSparseSetMap.values()) {
-                if (set.exists(entityID)) {
-                    if(bus != null) bus.emit(new ComponentRemovedEvent(entityID,set.get(entityID)));
-                    set.deleteComponent(entityID);
-                }
-            }
-            return;
-        }
+    void clearComponentFromSet(int entityID) {
+        EventBus bus = EventBus.get("SystemBus");
         for (var set : componentSparseSetMap.values()) {
-            SparseSet raw = set;
-            boolean a = raw.exists(entityID);
-            boolean b = raw.exists(lastIndex);
-            Instance.LOGGER.trace("raw.exists(entityID=%d):%b, raw.exists(lastIndex=%d):%b",entityID,a,lastIndex,b);
-            if (a && b) {
-                if(bus != null) bus.emit(new ComponentRemovedEvent(entityID,set.get(entityID)));
-                raw.setComponent(entityID, raw.getComponent(lastIndex));
-                raw.deleteComponent(lastIndex);
-            } else if (a) {
-                if(bus != null) bus.emit(new ComponentRemovedEvent(entityID,set.get(entityID)));
-                raw.deleteComponent(entityID);
-            } else if (b) {
-                raw.createComponent(entityID, raw.getComponent(lastIndex));
-                raw.deleteComponent(lastIndex);
-            }
+            var component = set.get(entityID);
+            if (component == null) continue;
+            set.deleteComponent(entityID);
+            if (bus != null) bus.emit(new ComponentRemovedEvent(entityID, component));
         }
     }
 

@@ -20,4 +20,15 @@ import com.melon.foolsEngine.util.SignalType;
 @FunctionalInterface
 public interface Action {
     SignalType Type();
+
+    /** Creates a distinct binding identity on every call. */
+    static Action of(SignalType type) {
+        java.util.Objects.requireNonNull(type);
+        return new Action() {
+            @Override
+            public SignalType Type() {
+                return type;
+            }
+        };
+    }
 }

@@ -280,6 +280,13 @@ public class SystemScheduler {
     }
 
     // ── main update ──
+    private com.melon.foolsEngine.api.input.InputManager inputManager;
+
+    /** Opts into frame sampling and fixed-step button state. Call on the update thread. */
+    public void manageInput(com.melon.foolsEngine.api.input.InputManager inputManager) {
+        this.inputManager = inputManager;
+    }
+
     public void update() {
         EventBus systemBus = EventBus.get("SystemBus");
         if (systemBus != null) systemBus.process();
@@ -289,6 +296,8 @@ public class SystemScheduler {
         lastFrameNs = now;
 
         boolean paused = isLocalSimulationPaused();
+        var input = inputManager;
+        if (input != null) input.sampleFrame(!paused && !isGameplayInputCaptured());
         if (paused) {
             accumulatorNs = 0;
         } else if (!simulationWasPaused) {
@@ -298,7 +307,12 @@ public class SystemScheduler {
 
         while (accumulatorNs >= FIXED_DT_NS) {
             if (serverPlanDirty) buildServerPlan();
-            runServerWaves(FIXED_DT_S);
+            if (input != null) input.beginFixedStep(!isGameplayInputCaptured());
+            try {
+                runServerWaves(FIXED_DT_S);
+            } finally {
+                if (input != null) input.endFixedStep();
+            }
             accumulatorNs -= FIXED_DT_NS;
         }
 

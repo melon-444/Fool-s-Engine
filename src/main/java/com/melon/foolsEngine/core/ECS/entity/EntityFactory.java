@@ -15,26 +15,164 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.core.ECS.entity;
 
+import com.melon.foolsEngine.api.rendering.animation.AnimationBinding;
+import com.melon.foolsEngine.api.rendering.animation.AnimationClip;
+import com.melon.foolsEngine.api.rendering.animation.AnimationPlayer;
+
 import com.melon.foolsEngine.api.rendering.resource.Material;
 import com.melon.foolsEngine.api.rendering.resource.Mesh;
-import com.melon.foolsEngine.api.rendering.resource.LightEnvironment;
 import com.melon.foolsEngine.api.rendering.shader.ShaderPass;
 import com.melon.foolsEngine.core.ECS.basicComponents.CameraComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.LightComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.LightEnvComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.RenderableComponent;
+import com.melon.foolsEngine.core.ECS.basicComponents.SkeletalAnimationComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.RenderPassComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.TransformComponent;
 import com.melon.foolsEngine.core.FoolsEngine;
-import com.melon.foolsEngine.util.ProjectionType;
+import com.melon.foolsEngine.util.FbxRotationRepair;
+import com.melon.foolsEngine.util.MeshImporter;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 public class EntityFactory {
     private final FoolsEngine Instance;
 
     public EntityFactory(FoolsEngine engine) {
         this.Instance = engine;
+    }
+
+    /** Selects one clip in an external file. A null clip name selects its first clip. */
+    public record Motion(Path path, String clipName, Set<String> ignoredTracks, Double bakeFps) {
+        public Motion {
+            Objects.requireNonNull(path);
+            ignoredTracks = Set.copyOf(ignoredTracks);
+        }
+
+        public Motion(Path path, Set<String> ignoredTracks) {
+            this(path, null, ignoredTracks, null);
+        }
+    }
+
+    /**
+     * Spawns a skinned character with one shared transform and player across its parts.
+     * Call with the graphics context current. The caller owns the supplied material.
+     */
+    public SpawnedCharacter spawnCharacter(Path modelPath, Material material, Vector3f position,
+                                           Map<String, Motion> motions) {
+        if (Instance.isServer) throw new IllegalStateException("Character mesh upload requires a client");
+        return spawnCharacter(MeshImporter.load(modelPath), material, position, motions);
+    }
+
+    /** Reuses previously imported CPU model data. */
+    public SpawnedCharacter spawnCharacter(MeshImporter.Model model, Material material, Vector3f position,
+                                           Map<String, Motion> motions) {
+        if (Instance.isServer) throw new IllegalStateException("Character mesh upload requires a client");
+        Objects.requireNonNull(material);
+        if (model.parts().stream().noneMatch(part -> part.skin() != null)) {
+            throw new IllegalArgumentException("Character asset has no skinned parts");
+        }
+        var clips = new LinkedHashMap<String, AnimationClip>();
+        for (var clip : model.clips()) clips.putIfAbsent(clip.name(), clip);
+        for (var entry : motions.entrySet()) {
+            String name = Objects.requireNonNull(entry.getKey());
+            var motion = entry.getValue();
+            var source = MeshImporter.loadAnimation(motion.path());
+            var clip = source.clips().stream()
+                    .filter(candidate -> motion.clipName() == null || motion.clipName().equals(candidate.name()))
+                    .findFirst().orElseThrow(() -> new IllegalArgumentException("Clip not found in " + motion.path()));
+            if (motion.bakeFps() != null) clip = FbxRotationRepair.restoreBakedFrames(clip, motion.bakeFps());
+            clips.put(name, AnimationBinding.bind(clip, source.skeleton(), model.skeleton(), motion.ignoredTracks()));
+        }
+        var player = new AnimationPlayer(model.skeleton());
+        var transform = position == null ? new TransformComponent() : new TransformComponent(position);
+        int[] ids = Instance.entityManager.createEntities(model.parts().size());
+        var meshes = new ArrayList<Mesh>(ids.length);
+        var character = new SpawnedCharacter(ids, meshes, transform, player, Map.copyOf(clips));
+        try {
+            for (int i = 0; i < ids.length; i++) {
+                var part = model.parts().get(i);
+                Mesh mesh = Instance.serviceFactory.getMesh();
+                meshes.add(mesh);
+                mesh.upload(part.mesh());
+                Instance.entityManager.bindComponent(ids[i], transform);
+                Instance.entityManager.bindComponent(ids[i], new RenderableComponent(mesh, material));
+                Instance.entityManager.bindComponent(ids[i],
+                        new SkeletalAnimationComponent(player, part.skin(), part.node()));
+            }
+            return character;
+        } catch (RuntimeException | Error failure) {
+            try {
+                character.close();
+            } catch (RuntimeException | Error cleanup) {
+                failure.addSuppressed(cleanup);
+            }
+            throw failure;
+        }
+    }
+
+    /** Owns the spawned entities and meshes. Close with the graphics context current. */
+    public final class SpawnedCharacter implements AutoCloseable {
+        private final int[] ids;
+        private final List<Mesh> meshes;
+        private final TransformComponent transform;
+        private final AnimationPlayer player;
+        private final Map<String, AnimationClip> clips;
+        private boolean closed;
+
+        private SpawnedCharacter(int[] ids, List<Mesh> meshes, TransformComponent transform,
+                                 AnimationPlayer player, Map<String, AnimationClip> clips) {
+            this.ids = ids;
+            this.meshes = meshes;
+            this.transform = transform;
+            this.player = player;
+            this.clips = clips;
+        }
+
+        public int[] entities() { return ids.clone(); }
+        public TransformComponent transform() { return transform; }
+        public AnimationPlayer player() { return player; }
+        public Map<String, AnimationClip> clips() { return clips; }
+
+        public void play(String name, boolean loop) {
+            if (closed) throw new IllegalStateException("Character is closed");
+            var clip = clips.get(name);
+            if (clip == null) throw new IllegalArgumentException("Unknown clip: " + name);
+            player.play(clip, loop);
+        }
+
+        @Override
+        public void close() {
+            if (closed) return;
+            closed = true;
+            Throwable failure = null;
+            for (int id : ids) {
+                try {
+                    if (Instance.entityManager.isAlive(id)) Instance.entityManager.destroyEntity(id);
+                } catch (RuntimeException | Error cleanup) {
+                    if (failure == null) failure = cleanup;
+                    else if (failure != cleanup) failure.addSuppressed(cleanup);
+                }
+            }
+            for (Mesh mesh : meshes) {
+                try {
+                    mesh.destroy();
+                } catch (RuntimeException | Error cleanup) {
+                    if (failure == null) failure = cleanup;
+                    else if (failure != cleanup) failure.addSuppressed(cleanup);
+                }
+            }
+            if (failure instanceof RuntimeException exception) throw exception;
+            if (failure instanceof Error error) throw error;
+        }
     }
 
     /** Create a model entity with Transform + Renderable. Rotation defaults to identity, scale to (1,1,1). */

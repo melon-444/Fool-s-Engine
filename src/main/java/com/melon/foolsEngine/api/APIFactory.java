@@ -20,6 +20,7 @@ import com.melon.foolsEngine.api.windows.Window;
 
 import com.melon.foolsEngine.api.audio.AudioSystem;
 import com.melon.foolsEngine.api.input.InputManager;
+import com.melon.foolsEngine.api.input.MicrophoneInput;
 import com.melon.foolsEngine.api.rendering.render.RenderFrame;
 import com.melon.foolsEngine.api.rendering.render.RenderTarget;
 import com.melon.foolsEngine.api.rendering.resource.Mesh;
@@ -64,6 +65,14 @@ public interface APIFactory {
      * @return a ready-to-use InputManager (just add bindings)
      */
     <E> InputManager createInputManager(E env);
+
+    /**
+     * Opens the default microphone and starts capture. The caller owns the device.
+     * The buffer size is in mono samples. No playback device is required.
+     */
+    default MicrophoneInput openMicrophone(int sampleRate, int bufferSamples) {
+        throw new UnsupportedOperationException("This factory does not provide microphone capture");
+    }
 
     /**
      * Creates an independent audio system. The caller owns it and must close it.
