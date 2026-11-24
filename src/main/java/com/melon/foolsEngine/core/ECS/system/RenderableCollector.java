@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.core.ECS.system;
 
-import com.melon.foolsEngine.api.rendering.render.RenderCommand;
 import com.melon.foolsEngine.api.rendering.animation.AnimationPlayer;
+import com.melon.foolsEngine.api.rendering.render.RenderCommand;
 import com.melon.foolsEngine.api.rendering.render.RenderScene;
 import com.melon.foolsEngine.api.rendering.resource.Camera;
 import com.melon.foolsEngine.api.rendering.resource.Light;
@@ -29,13 +29,12 @@ import com.melon.foolsEngine.util.Octree;
 import com.melon.foolsEngine.util.RevZFrustumIntersection;
 import com.melon.foolsEngine.util.SparseSet;
 import com.melon.foolsEngine.util.logger.Logger;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 public class RenderableCollector extends ClientSystem {
 
@@ -81,7 +80,7 @@ public class RenderableCollector extends ClientSystem {
         advancedPlayers.clear();
         if (animations != null && animations.getSize() > 0) {
             for (int entity : entities) {
-                var animation = animations.getComponent(entity);
+                SkeletalAnimationComponent animation = animations.getComponent(entity);
                 if (animation != null && advancedPlayers.add(animation.player)) animation.player.advance(dt);
             }
         }
@@ -116,7 +115,7 @@ public class RenderableCollector extends ClientSystem {
             RenderableComponent r = renderables.getComponent(e);
             if (t == null || r == null) continue;
 
-            var animation = animations == null ? null : animations.getComponent(e);
+            SkeletalAnimationComponent animation = animations == null ? null : animations.getComponent(e);
             if (animation != null) {
                 // The bind-pose bounds may exclude posed geometry in both scene and shadow passes.
                 uncullable.add(e);
@@ -164,13 +163,13 @@ public class RenderableCollector extends ClientSystem {
     }
 
     private void submit(RenderScene scene, int entity, TransformComponent t, RenderableComponent r) {
-        var animation = animations == null ? null : animations.getComponent(entity);
+        SkeletalAnimationComponent animation = animations == null ? null : animations.getComponent(entity);
         if (animation == null) {
             scene.submit(new RenderCommand(r.mesh, r.material, t.getMatrix()));
             return;
         }
-        var meshTransform = animation.meshTransform(new Matrix4f());
-        var worldTransform = new Matrix4f(t.getMatrix()).mul(meshTransform);
+        Matrix4f meshTransform = animation.meshTransform(new Matrix4f());
+        Matrix4f worldTransform = new Matrix4f(t.getMatrix()).mul(meshTransform);
         scene.submit(new RenderCommand(r.mesh, r.material, worldTransform, animation.deformedVertices()));
     }
 }

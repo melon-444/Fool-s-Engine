@@ -16,27 +16,29 @@
 package com.melon.foolsEngine.backend.OpenGL;
 
 import com.melon.foolsEngine.api.rendering.render.*;
-import com.melon.foolsEngine.api.rendering.ui.UiDrawList.Quad;
+import com.melon.foolsEngine.api.rendering.resource.Camera;
+import com.melon.foolsEngine.api.rendering.resource.Light;
 import com.melon.foolsEngine.api.rendering.resource.LightEnvironment;
+import com.melon.foolsEngine.api.rendering.resource.Material;
 import com.melon.foolsEngine.api.rendering.resource.Mesh;
 import com.melon.foolsEngine.api.rendering.resource.MeshData;
 import com.melon.foolsEngine.api.rendering.resource.texture.Texture;
+import com.melon.foolsEngine.api.rendering.resource.texture.TextureManager;
 import com.melon.foolsEngine.api.rendering.shader.PassInput;
 import com.melon.foolsEngine.api.rendering.shader.ShaderPass;
 import com.melon.foolsEngine.api.rendering.shader.ShaderProgram;
-import com.melon.foolsEngine.api.rendering.resource.Camera;
-import com.melon.foolsEngine.api.rendering.resource.Material;
-import com.melon.foolsEngine.api.rendering.resource.texture.TextureManager;
+import com.melon.foolsEngine.api.rendering.ui.UiDrawList;
+import com.melon.foolsEngine.api.rendering.ui.UiDrawList.Quad;
 import com.melon.foolsEngine.util.VertexLayout;
 import com.melon.foolsEngine.util.logger.Logger;
+import java.nio.ByteBuffer;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.Map;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-
-import java.nio.ByteBuffer;
-import java.nio.file.Path;
-import java.util.*;
 
 import static org.lwjgl.opengl.GL45.*;
 
@@ -230,8 +232,8 @@ class GLRenderFrame implements RenderFrame {
         try {
             uiShader.setInt("image2d", 0);
             uiShader.setInt("imageArray", 1);
-            var camera = scene.getCamera();
-            var vp = camera == null ? null : camera.vp();
+            Camera camera = scene.getCamera();
+            Matrix4f vp = camera == null ? null : camera.vp();
             for (Quad quad : scene.ui().orderedCommands()) {
                 if (quad.width() == 0 || quad.height() == 0) {
                     continue;
@@ -242,7 +244,7 @@ class GLRenderFrame implements RenderFrame {
                     if (vp == null) {
                         continue;
                     }
-                    var anchor = quad.anchor();
+                    UiDrawList.WorldAnchor anchor = quad.anchor();
                     uiProjected.set(anchor.x(), anchor.y(), anchor.z(), 1);
                     vp.transform(uiProjected);
                     if (!(uiProjected.w > 0 && uiProjected.z >= 0 && uiProjected.z <= uiProjected.w)) {
@@ -272,9 +274,9 @@ class GLRenderFrame implements RenderFrame {
     private void drawQuad(Quad quad, float x, float y, int width, int height) {
         uiShader.setVec4("rect", 2 * x / width - 1, 1 - 2 * y / height,
                 2 * quad.width() / width, -2 * quad.height() / height);
-        var color = quad.color();
+        UiDrawList.Color color = quad.color();
         uiShader.setVec4("tint", color.r(), color.g(), color.b(), color.a());
-        var texture = quad.texture();
+        Texture texture = quad.texture();
         if (texture == null) {
             uiShader.setInt("imageKind", 0);
         } else if (texture.belongsTo() == null) {
@@ -660,7 +662,7 @@ class GLRenderFrame implements RenderFrame {
         }
 
         binder.reset(slot);
-        for (var e : pass.uniforms().entrySet()) {
+        for (Map.Entry<String, Object> e : pass.uniforms().entrySet()) {
             bindUniformValue(pass.shader(), e.getKey(), e.getValue());
         }
 
@@ -786,7 +788,7 @@ class GLRenderFrame implements RenderFrame {
             bindUniformValue(shader, pkey, param);
         }
 
-        for (var e : pass.uniforms().entrySet()) {
+        for (Map.Entry<String, Object> e : pass.uniforms().entrySet()) {
             bindUniformValue(shader, e.getKey(), e.getValue());
         }
 
@@ -910,7 +912,7 @@ class GLRenderFrame implements RenderFrame {
 
     private void bindShadowArrayTexture() {
         if (lightEnv == null || lightEnv.getLights().isEmpty()) return;
-        for (var l : lightEnv.getLights()) {
+        for (Light l : lightEnv.getLights()) {
             if (l.castsShadow() && !l.shadowInfo.shadowMaps().isEmpty()) {
                 RenderTarget sm = l.shadowInfo.shadowMaps().get(0);
                 glActiveTexture(GL_TEXTURE0 + LightEnvironment.SHADOW_ARRAY_SLOT);

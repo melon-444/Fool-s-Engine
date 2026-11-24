@@ -1,13 +1,27 @@
+// foolsEngine - A custom 3D game engine in Java
+// Copyright (C) 2026  melon_444
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.api.rendering.animation;
-
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.function.ToDoubleFunction;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Playback state and evaluated model-space pose for one instance of a skeleton. */
 public final class AnimationPlayer {
@@ -91,7 +105,7 @@ public final class AnimationPlayer {
     private void evaluate() {
         poseVersion++;
         for (int i = 0; i < pose.length; i++) {
-            var track = clip == null ? null : clip.tracks().get(i);
+            AnimationClip.Track track = clip == null ? null : clip.tracks().get(i);
             Matrix4fc transform = bind[i];
             if (track != null) {
                 if (track.positions().isEmpty()) bind[i].getTranslation(position);
@@ -101,10 +115,10 @@ public final class AnimationPlayer {
                 if (track.rotations().isEmpty()) {
                     bind[i].getUnnormalizedRotation(rotation).normalize();
                 } else {
-                    var keys = track.rotations();
+                    List<AnimationClip.RotationKey> keys = track.rotations();
                     int previous = floor(keys, AnimationClip.RotationKey::time, time);
-                    var start = keys.get(previous);
-                    var end = keys.get(Math.min(previous + 1, keys.size() - 1));
+                    AnimationClip.RotationKey start = keys.get(previous);
+                    AnimationClip.RotationKey end = keys.get(Math.min(previous + 1, keys.size() - 1));
                     start.set(rotation).slerp(end.set(rotationEnd), fraction(start.time(), end.time()));
                 }
                 transform = local.translationRotateScale(position, rotation, scale);
@@ -117,8 +131,8 @@ public final class AnimationPlayer {
 
     private void sampleVector(List<AnimationClip.VectorKey> keys, Vector3f out) {
         int previous = floor(keys, AnimationClip.VectorKey::time, time);
-        var start = keys.get(previous);
-        var end = keys.get(Math.min(previous + 1, keys.size() - 1));
+        AnimationClip.VectorKey start = keys.get(previous);
+        AnimationClip.VectorKey end = keys.get(Math.min(previous + 1, keys.size() - 1));
         start.set(out).lerp(end.set(vectorEnd), fraction(start.time(), end.time()));
     }
 

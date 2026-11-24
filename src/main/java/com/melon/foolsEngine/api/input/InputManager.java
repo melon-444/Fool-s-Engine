@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.api.input;
 
-import org.joml.Vector2f;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.joml.Vector2f;
 
 public class InputManager {
     private final List<InputDevice<?>> inputDevices = new ArrayList<>();
@@ -175,12 +174,12 @@ public class InputManager {
     }
 
     public float getFixedActionAxis1DDelta(Action action) {
-        var delta = fixedDeltas.get(action);
+        Vector2f delta = fixedDeltas.get(action);
         return delta == null ? 0 : delta.x;
     }
 
     public Vector2f getFixedActionAxis2DDelta(Action action) {
-        var delta = fixedDeltas.get(action);
+        Vector2f delta = fixedDeltas.get(action);
         return delta == null ? new Vector2f() : new Vector2f(delta);
     }
 

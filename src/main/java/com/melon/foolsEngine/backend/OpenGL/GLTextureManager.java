@@ -15,19 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.backend.OpenGL;
 
-import com.melon.foolsEngine.util.ImageFormatDetector;
-import com.melon.foolsEngine.util.LoadMode;
 import com.melon.foolsEngine.api.rendering.resource.texture.LoadedImage;
 import com.melon.foolsEngine.api.rendering.resource.texture.Texture;
 import com.melon.foolsEngine.api.rendering.resource.texture.TextureManager;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.TextureDestroyedEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.TextureLoadedEvent;
+import com.melon.foolsEngine.util.ImageFormatDetector;
+import com.melon.foolsEngine.util.LoadMode;
 import com.melon.foolsEngine.util.WrapMode;
-import org.lwjgl.stb.STBImage;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
-
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -38,6 +34,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
 
 import static org.lwjgl.opengl.GL43.*;
 
@@ -148,13 +147,13 @@ class GLTextureManager implements TextureManager {
             throw new RuntimeException("Failed to load texture: " + e);
         }
 
-        var format = ImageFormatDetector.detect(data);
+        ImageFormatDetector.Format format = ImageFormatDetector.detect(data);
         ByteBuffer rawImage;
         boolean stbAllocated = false;
         int srcW, srcH;
 
         if (!ImageFormatDetector.isStbSupported(format)) {
-            var result = GLImageIOLoader.load(data);
+            GLImageIOLoader.ImageIOResult result = GLImageIOLoader.load(data);
             if (result == null) {
                 throw new RuntimeException(
                         "Failed to load texture: unsupported format " + format + " — " + path);
@@ -178,7 +177,7 @@ class GLTextureManager implements TextureManager {
                 }
 
                 if (rawImage == null) {
-                    var result = GLImageIOLoader.load(data);
+                    GLImageIOLoader.ImageIOResult result = GLImageIOLoader.load(data);
                     if (result == null) {
                         throw new RuntimeException(
                                 "Failed to load texture: " + STBImage.stbi_failure_reason());
@@ -447,7 +446,7 @@ class GLTextureManager implements TextureManager {
             return;
         }
         closed = true;
-        var textures = List.copyOf(textureMap.values());
+        List<GLArrayTexture> textures = List.copyOf(textureMap.values());
         textureMap.clear();
         freeLayers.clear();
         placeholder.invalidate();

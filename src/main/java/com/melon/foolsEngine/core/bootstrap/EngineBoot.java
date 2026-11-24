@@ -17,18 +17,19 @@ package com.melon.foolsEngine.core.bootstrap;
 
 import com.melon.foolsEngine.api.APIFactory;
 import com.melon.foolsEngine.api.InternalFactoryStub;
+import com.melon.foolsEngine.core.ECS.system.System;
 import com.melon.foolsEngine.core.FoolsEngine;
-import com.melon.foolsEngine.util.ConstructorInjector;
-import com.melon.foolsEngine.util.Distribution;
 import com.melon.foolsEngine.core.annotation.EventBus;
 import com.melon.foolsEngine.core.annotation.EventBusSubscriber;
 import com.melon.foolsEngine.core.annotation.OnlyIn;
+import com.melon.foolsEngine.util.ConstructorInjector;
+import com.melon.foolsEngine.util.Distribution;
 import com.melon.foolsEngine.util.logger.LogLevel;
 import com.melon.foolsEngine.util.logger.Logger;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Objects;
 
@@ -87,7 +88,7 @@ public final class EngineBoot {
             APIFactory apiFactory
     ) {
         try {
-            var constructor = FoolsEngine.class.getDeclaredConstructor(
+            Constructor<FoolsEngine> constructor = FoolsEngine.class.getDeclaredConstructor(
                     int.class,
                     int.class,
                     int.class,
@@ -120,7 +121,7 @@ public final class EngineBoot {
     }
 
     public static void validateSystems(FoolsEngine engine) {
-        for (var system : engine.systemManager.getRegisteredSystems().values()) {
+        for (System system : engine.systemManager.getRegisteredSystems().values()) {
             validateClass(system.getClass(), engine.isServer);
         }
     }

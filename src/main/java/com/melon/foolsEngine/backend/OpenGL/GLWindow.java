@@ -18,11 +18,12 @@ package com.melon.foolsEngine.backend.OpenGL;
 import com.melon.foolsEngine.api.rendering.render.GraphicsContext;
 import com.melon.foolsEngine.api.windows.Window;
 import com.melon.foolsEngine.util.CursorMode;
-import org.lwjgl.glfw.GLFWVidMode;
-import org.lwjgl.system.MemoryStack;
-
+import java.nio.DoubleBuffer;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import org.lwjgl.glfw.GLFWVidMode;
+import org.lwjgl.system.MemoryStack;
 
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL11.glViewport;
@@ -194,13 +195,13 @@ class GLWindow implements Window, GraphicsContext {
                 glfwGetWindowAttrib(id, GLFW_HOVERED) != GLFW_TRUE) {
             return new PointerState(0, 0, primaryDown, false);
         }
-        try (var stack = MemoryStack.stackPush()) {
-            var x = stack.mallocDouble(1);
-            var y = stack.mallocDouble(1);
-            var width = stack.mallocInt(1);
-            var height = stack.mallocInt(1);
-            var framebufferWidth = stack.mallocInt(1);
-            var framebufferHeight = stack.mallocInt(1);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            DoubleBuffer x = stack.mallocDouble(1);
+            DoubleBuffer y = stack.mallocDouble(1);
+            IntBuffer width = stack.mallocInt(1);
+            IntBuffer height = stack.mallocInt(1);
+            IntBuffer framebufferWidth = stack.mallocInt(1);
+            IntBuffer framebufferHeight = stack.mallocInt(1);
             glfwGetCursorPos(id, x, y);
             glfwGetWindowSize(id, width, height);
             glfwGetFramebufferSize(id, framebufferWidth, framebufferHeight);

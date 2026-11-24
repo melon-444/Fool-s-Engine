@@ -1,3 +1,18 @@
+// foolsEngine - A custom 3D game engine in Java
+// Copyright (C) 2026  melon_444
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.api.rendering.animation;
 
 import java.util.HashMap;
@@ -20,10 +35,10 @@ public final class AnimationBinding {
      */
     public static AnimationClip bind(AnimationClip clip, Skeleton source, Skeleton target,
                                      Set<String> ignoredTracks) {
-        var sourceNames = index(source);
-        var targetNames = index(target);
-        var tracks = new HashMap<Integer, AnimationClip.Track>();
-        for (var entry : clip.tracks().entrySet()) {
+        Map<String, Integer> sourceNames = index(source);
+        Map<String, Integer> targetNames = index(target);
+        HashMap<Integer, AnimationClip.Track> tracks = new HashMap<Integer, AnimationClip.Track>();
+        for (Map.Entry<Integer, AnimationClip.Track> entry : clip.tracks().entrySet()) {
             int sourceId = entry.getKey();
             if (sourceId < 0 || sourceId >= source.joints().size()) {
                 throw new IllegalArgumentException("Unknown source track index: " + sourceId);
@@ -43,8 +58,8 @@ public final class AnimationBinding {
 
     private static void checkHierarchy(AnimationClip clip, Skeleton source, Skeleton target, int from, int to) {
         while (from >= 0 && to >= 0) {
-            var sourceJoint = source.joints().get(from);
-            var targetJoint = target.joints().get(to);
+            Skeleton.Joint sourceJoint = source.joints().get(from);
+            Skeleton.Joint targetJoint = target.joints().get(to);
             boolean sceneRoot = sourceJoint.parent() == -1 && targetJoint.parent() == -1
                     && !clip.tracks().containsKey(from);
             if (!sceneRoot && (!sourceJoint.name().equals(targetJoint.name())
@@ -58,7 +73,7 @@ public final class AnimationBinding {
     }
 
     private static Map<String, Integer> index(Skeleton skeleton) {
-        var names = new HashMap<String, Integer>();
+        HashMap<String, Integer> names = new HashMap<String, Integer>();
         for (int i = 0; i < skeleton.joints().size(); i++) {
             names.merge(skeleton.joints().get(i).name(), i, (first, second) -> -1);
         }

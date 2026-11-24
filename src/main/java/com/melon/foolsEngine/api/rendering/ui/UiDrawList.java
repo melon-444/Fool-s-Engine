@@ -1,3 +1,18 @@
+// foolsEngine - A custom 3D game engine in Java
+// Copyright (C) 2026  melon_444
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.api.rendering.ui;
 
 import com.melon.foolsEngine.api.rendering.resource.texture.Texture;
@@ -66,7 +81,7 @@ public final class UiDrawList {
 
     /** Registers a hit area in the same coordinate space and order as drawn quads. */
     public void hitRegion(Object id, Quad bounds) {
-        var region = new Quad(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
+        Quad region = new Quad(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
                 bounds.color(), null, bounds.layer(), bounds.anchor());
         targets.put(region, Objects.requireNonNull(id, "id"));
         submit(region);
@@ -122,7 +137,7 @@ public final class UiDrawList {
 
     /** Ascending layer order, preserving submission order for ties. */
     public List<Quad> orderedCommands() {
-        var sorted = new ArrayList<>(commands);
+        ArrayList<Quad> sorted = new ArrayList<>(commands);
         sorted.sort(Comparator.comparingInt(Quad::layer));
         return List.copyOf(sorted);
     }

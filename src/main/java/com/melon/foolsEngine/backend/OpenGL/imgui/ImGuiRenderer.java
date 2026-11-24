@@ -17,8 +17,8 @@ package com.melon.foolsEngine.backend.OpenGL.imgui;
 
 import com.melon.foolsEngine.api.rendering.ui.ImGuiLayer;
 import imgui.ImGui;
-import imgui.glfw.ImGuiImplGlfw;
 import imgui.gl3.ImGuiImplGl3;
+import imgui.glfw.ImGuiImplGlfw;
 
 public class ImGuiRenderer implements ImGuiLayer {
 
@@ -33,7 +33,7 @@ public class ImGuiRenderer implements ImGuiLayer {
     }
 
     public static ImGuiLayer create(long windowHandle) {
-        var context = new ImGuiContext();
+        ImGuiContext context = new ImGuiContext();
         context.init(windowHandle, "#version 330");
         return new ImGuiRenderer(context);
     }

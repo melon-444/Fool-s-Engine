@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.core.world;
 
+import com.melon.foolsEngine.api.input.InputManager;
 import com.melon.foolsEngine.api.rendering.render.GraphicsContext;
 import com.melon.foolsEngine.api.rendering.render.RenderFrame;
 import com.melon.foolsEngine.api.rendering.render.RenderScene;
@@ -22,6 +23,7 @@ import com.melon.foolsEngine.api.rendering.ui.UiInteraction;
 import com.melon.foolsEngine.api.windows.Window;
 import com.melon.foolsEngine.core.ECS.system.ClientSystem;
 import com.melon.foolsEngine.core.ECS.system.ServerSystem;
+import com.melon.foolsEngine.core.ECS.system.System;
 import com.melon.foolsEngine.core.annotation.InstanceBusSubscriber;
 import com.melon.foolsEngine.core.annotation.SubscribeEvent;
 import com.melon.foolsEngine.core.events.EventBus;
@@ -30,9 +32,9 @@ import com.melon.foolsEngine.core.events.builtInEvents.PreRenderEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.SystemRegisteredEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.SystemUnregisteredEvent;
 import com.melon.foolsEngine.util.logger.Logger;
-
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @InstanceBusSubscriber
@@ -114,7 +116,7 @@ public class SystemScheduler {
 
     private static MenuScope hold(AtomicInteger count) {
         count.incrementAndGet();
-        var released = new java.util.concurrent.atomic.AtomicBoolean();
+        AtomicBoolean released = new java.util.concurrent.atomic.AtomicBoolean();
         return () -> {
             if (released.compareAndSet(false, true)) {
                 count.decrementAndGet();
@@ -158,7 +160,7 @@ public class SystemScheduler {
 
     @SubscribeEvent
     public void onSystemUnregistered(SystemUnregisteredEvent event) {
-        var sc = event.systemClass;
+        Class<? extends System> sc = event.systemClass;
         clientSystems.removeIf(cs -> cs.getClass() == sc);
         serverEntries.removeIf(se -> se.system.getClass() == sc);
         regOrder.remove(sc);
@@ -166,7 +168,7 @@ public class SystemScheduler {
     }
 
     private void scheduleSystem(SystemManager systemManager) {
-        for (var system : systemManager.getRegisteredSystems().values()) {
+        for (System system : systemManager.getRegisteredSystems().values()) {
             if (system instanceof ClientSystem cs)
                 registerClient(cs);
             else if (system instanceof ServerSystem<?> ss)
@@ -224,7 +226,7 @@ public class SystemScheduler {
 
         for (int i = 0; i < n; i++) {
             ServerSystem<?> s = entries.get(i).system;
-            for (var depClass : s.dependencies()) {
+            for (Class<? extends ServerSystem<?>> depClass : s.dependencies()) {
                 Integer depIdx = byClass.get(depClass);
                 if (depIdx == null) {
                     throw new IllegalStateException(
@@ -296,7 +298,7 @@ public class SystemScheduler {
         lastFrameNs = now;
 
         boolean paused = isLocalSimulationPaused();
-        var input = inputManager;
+        InputManager input = inputManager;
         if (input != null) input.sampleFrame(!paused && !isGameplayInputCaptured());
         if (paused) {
             accumulatorNs = 0;

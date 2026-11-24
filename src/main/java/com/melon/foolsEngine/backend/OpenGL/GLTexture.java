@@ -21,16 +21,14 @@ import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.TextureDestroyedEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.TextureLoadedEvent;
 import com.melon.foolsEngine.util.ImageFormatDetector;
-import org.lwjgl.stb.STBImage;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
-
-
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
 
 import static org.lwjgl.opengl.GL43.*;
 
@@ -53,13 +51,13 @@ class GLTexture implements Texture {
             throw new RuntimeException("Failed to load texture: "+e);
         }
 
-        var format = ImageFormatDetector.detect(data);
+        ImageFormatDetector.Format format = ImageFormatDetector.detect(data);
         ByteBuffer image;
         boolean stbAllocated = false;
         int width, height;
 
         if (!ImageFormatDetector.isStbSupported(format)) {
-            var result = GLImageIOLoader.load(data);
+            GLImageIOLoader.ImageIOResult result = GLImageIOLoader.load(data);
             if (result == null) {
                 throw new RuntimeException(
                         "Failed to load texture: unsupported format " + format + " — " + texture);
@@ -82,7 +80,7 @@ class GLTexture implements Texture {
                     MemoryUtil.memFree(buffer);
                 }
                 if (image == null) {
-                    var result = GLImageIOLoader.load(data);
+                    GLImageIOLoader.ImageIOResult result = GLImageIOLoader.load(data);
                     if (result == null) {
                         throw new RuntimeException(
                                 "Failed to load texture: " + STBImage.stbi_failure_reason());

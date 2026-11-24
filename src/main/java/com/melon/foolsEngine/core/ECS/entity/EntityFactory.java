@@ -18,23 +18,19 @@ package com.melon.foolsEngine.core.ECS.entity;
 import com.melon.foolsEngine.api.rendering.animation.AnimationBinding;
 import com.melon.foolsEngine.api.rendering.animation.AnimationClip;
 import com.melon.foolsEngine.api.rendering.animation.AnimationPlayer;
-
 import com.melon.foolsEngine.api.rendering.resource.Material;
 import com.melon.foolsEngine.api.rendering.resource.Mesh;
 import com.melon.foolsEngine.api.rendering.shader.ShaderPass;
 import com.melon.foolsEngine.core.ECS.basicComponents.CameraComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.LightComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.LightEnvComponent;
+import com.melon.foolsEngine.core.ECS.basicComponents.RenderPassComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.RenderableComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.SkeletalAnimationComponent;
-import com.melon.foolsEngine.core.ECS.basicComponents.RenderPassComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.TransformComponent;
 import com.melon.foolsEngine.core.FoolsEngine;
 import com.melon.foolsEngine.util.FbxRotationRepair;
 import com.melon.foolsEngine.util.MeshImporter;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
-
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,6 +38,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public class EntityFactory {
     private final FoolsEngine Instance;
@@ -80,26 +78,26 @@ public class EntityFactory {
         if (model.parts().stream().noneMatch(part -> part.skin() != null)) {
             throw new IllegalArgumentException("Character asset has no skinned parts");
         }
-        var clips = new LinkedHashMap<String, AnimationClip>();
-        for (var clip : model.clips()) clips.putIfAbsent(clip.name(), clip);
-        for (var entry : motions.entrySet()) {
+        LinkedHashMap<String, AnimationClip> clips = new LinkedHashMap<String, AnimationClip>();
+        for (AnimationClip clip : model.clips()) clips.putIfAbsent(clip.name(), clip);
+        for (Map.Entry<String, Motion> entry : motions.entrySet()) {
             String name = Objects.requireNonNull(entry.getKey());
-            var motion = entry.getValue();
-            var source = MeshImporter.loadAnimation(motion.path());
-            var clip = source.clips().stream()
+            Motion motion = entry.getValue();
+            MeshImporter.Model source = MeshImporter.loadAnimation(motion.path());
+            AnimationClip clip = source.clips().stream()
                     .filter(candidate -> motion.clipName() == null || motion.clipName().equals(candidate.name()))
                     .findFirst().orElseThrow(() -> new IllegalArgumentException("Clip not found in " + motion.path()));
             if (motion.bakeFps() != null) clip = FbxRotationRepair.restoreBakedFrames(clip, motion.bakeFps());
             clips.put(name, AnimationBinding.bind(clip, source.skeleton(), model.skeleton(), motion.ignoredTracks()));
         }
-        var player = new AnimationPlayer(model.skeleton());
-        var transform = position == null ? new TransformComponent() : new TransformComponent(position);
+        AnimationPlayer player = new AnimationPlayer(model.skeleton());
+        TransformComponent transform = position == null ? new TransformComponent() : new TransformComponent(position);
         int[] ids = Instance.entityManager.createEntities(model.parts().size());
-        var meshes = new ArrayList<Mesh>(ids.length);
-        var character = new SpawnedCharacter(ids, meshes, transform, player, Map.copyOf(clips));
+        ArrayList<Mesh> meshes = new ArrayList<Mesh>(ids.length);
+        SpawnedCharacter character = new SpawnedCharacter(ids, meshes, transform, player, Map.copyOf(clips));
         try {
             for (int i = 0; i < ids.length; i++) {
-                var part = model.parts().get(i);
+                MeshImporter.Part part = model.parts().get(i);
                 Mesh mesh = Instance.serviceFactory.getMesh();
                 meshes.add(mesh);
                 mesh.upload(part.mesh());
@@ -144,7 +142,7 @@ public class EntityFactory {
 
         public void play(String name, boolean loop) {
             if (closed) throw new IllegalStateException("Character is closed");
-            var clip = clips.get(name);
+            AnimationClip clip = clips.get(name);
             if (clip == null) throw new IllegalArgumentException("Unknown clip: " + name);
             player.play(clip, loop);
         }

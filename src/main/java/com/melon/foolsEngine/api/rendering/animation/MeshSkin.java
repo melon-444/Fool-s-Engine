@@ -1,12 +1,26 @@
+// foolsEngine - A custom 3D game engine in Java
+// Copyright (C) 2026  melon_444
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.api.rendering.animation;
 
 import com.melon.foolsEngine.api.rendering.resource.MeshData;
+import java.util.List;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
-
-import java.util.List;
 
 /** Mesh-local skinning data. Offsets transform bind vertices into each joint's space. */
 public final class MeshSkin {
@@ -46,8 +60,8 @@ public final class MeshSkin {
                 throw new IllegalArgumentException("Bone references an unknown joint");
             }
         }
-        for (var influences : this.weights) {
-            for (var influence : influences) {
+        for (List<Influence> influences : this.weights) {
+            for (Influence influence : influences) {
                 if (influence.bone < 0 || influence.bone >= bones.size()
                         || !Float.isFinite(influence.weight) || influence.weight <= 0) {
                     throw new IllegalArgumentException("Invalid vertex influence");
@@ -69,14 +83,14 @@ public final class MeshSkin {
         if (!Float.isFinite(determinant) || determinant == 0) {
             throw new IllegalArgumentException("Skinning requires an invertible mesh transform");
         }
-        var inverseMesh = new Matrix4f(meshTransform).invert();
-        var palette = new Matrix4f[bones.size()];
-        var normalPalette = normalOffset < 0 ? null : new Matrix3f[bones.size()];
+        Matrix4f inverseMesh = new Matrix4f(meshTransform).invert();
+        Matrix4f[] palette = new Matrix4f[bones.size()];
+        Matrix3f[] normalPalette = normalOffset < 0 ? null : new Matrix3f[bones.size()];
         for (int i = 0; i < bones.size(); i++) {
-            var bone = bones.get(i);
+            Bone bone = bones.get(i);
             palette[i] = new Matrix4f(inverseMesh).mul(player.jointTransform(bone.joint)).mul(bone.offset);
             if (normalPalette != null) {
-                var normalMatrix = new Matrix3f(palette[i]);
+                Matrix3f normalMatrix = new Matrix3f(palette[i]);
                 if (normalMatrix.determinant() != 0) normalMatrix.invert().transpose();
                 normalPalette[i] = normalMatrix;
             }
@@ -84,18 +98,18 @@ public final class MeshSkin {
 
         float[] source = mesh.vertices();
         float[] vertices = source.clone();
-        var position = new Vector3f();
-        var normal = new Vector3f();
-        var transformed = new Vector3f();
+        Vector3f position = new Vector3f();
+        Vector3f normal = new Vector3f();
+        Vector3f transformed = new Vector3f();
         for (int i = 0; i < weights.size(); i++) {
-            var influences = weights.get(i);
+            List<Influence> influences = weights.get(i);
             if (influences.isEmpty()) continue;
             int p = i * stride + positionOffset;
             int n = i * stride + normalOffset;
             position.zero();
             normal.zero();
             double sum = 0;
-            for (var influence : influences) {
+            for (Influence influence : influences) {
                 int bone = influence.bone;
                 float weight = influence.weight;
                 sum += weight;

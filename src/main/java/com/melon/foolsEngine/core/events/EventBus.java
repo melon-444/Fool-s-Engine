@@ -16,7 +16,6 @@
 package com.melon.foolsEngine.core.events;
 
 import com.melon.foolsEngine.core.annotation.InstanceBusSubscriber;
-
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.*;
@@ -114,7 +113,7 @@ public class EventBus {
         } catch (RuntimeException exception) {
             registeredStaticClasses.remove(clazz);
 
-            for (var listenerList : listeners.values()) {
+            for (CopyOnWriteArrayList<RegisteredListener> listenerList : listeners.values()) {
                 listenerList.removeIf(listener ->
                         listener.target() == null
                                 && listener.method().getDeclaringClass() == clazz
@@ -171,7 +170,7 @@ public class EventBus {
 
         synchronized (this) {
             registeredInstances.remove(new IdentityKey(subscriber));
-            for (var listenerList : listeners.values()) {
+            for (CopyOnWriteArrayList<RegisteredListener> listenerList : listeners.values()) {
                 listenerList.removeIf(
                         listener -> listener.target() == subscriber
                 );
@@ -253,7 +252,7 @@ public class EventBus {
         while (type != null) {
             CopyOnWriteArrayList<RegisteredListener> registeredListeners = listeners.get(type);
             if (registeredListeners != null) {
-                for (var entry : registeredListeners) {
+                for (RegisteredListener entry : registeredListeners) {
                     try {
                         entry.method.invoke(entry.target, event);
                     } catch (Exception e) {

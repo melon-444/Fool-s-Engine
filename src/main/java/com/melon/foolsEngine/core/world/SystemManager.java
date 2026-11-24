@@ -25,10 +25,10 @@ import com.melon.foolsEngine.core.events.builtInEvents.SystemRegisteredEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.SystemUnregisteredEvent;
 import com.melon.foolsEngine.util.Signature;
 import com.melon.foolsEngine.util.logger.Logger;
-
 import java.lang.reflect.Constructor;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 public class SystemManager {
@@ -127,7 +127,7 @@ public class SystemManager {
         }
         systems.remove(systemClass);
         signatures.remove(systemClass);
-        for (var entry : receiveComponent.entrySet()) {
+        for (Map.Entry<Class<? extends Component>, Set<Class<? extends System>>> entry : receiveComponent.entrySet()) {
             entry.getValue().remove(systemClass);
         }
 
@@ -147,7 +147,7 @@ public class SystemManager {
 
     public void entitySignatureChanged(int entity, Signature entitySignature) {
         if (entitySignature==null) throw new NullPointerException("entitySignature is null");
-        for (var systemClasses : systems.keySet()) {
+        for (Class<? extends System> systemClasses : systems.keySet()) {
             System system = systems.get(systemClasses);
             Signature systemSig = signatures.get(systemClasses);
             if (entitySignature.matches(systemSig))

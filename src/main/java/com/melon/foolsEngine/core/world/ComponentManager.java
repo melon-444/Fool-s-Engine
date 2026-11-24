@@ -16,12 +16,12 @@
 package com.melon.foolsEngine.core.world;
 
 import com.melon.foolsEngine.core.ECS.basicComponents.*;
+import com.melon.foolsEngine.core.ECS.basicComponents.Component;
 import com.melon.foolsEngine.core.FoolsEngine;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.ComponentRemovedEvent;
 import com.melon.foolsEngine.util.Signature;
 import com.melon.foolsEngine.util.SparseSet;
-
 import java.util.HashMap;
 
 public class ComponentManager {
@@ -79,8 +79,8 @@ public class ComponentManager {
 
     void clearComponentFromSet(int entityID) {
         EventBus bus = EventBus.get("SystemBus");
-        for (var set : componentSparseSetMap.values()) {
-            var component = set.get(entityID);
+        for (SparseSet<? extends Component> set : componentSparseSetMap.values()) {
+            Component component = set.get(entityID);
             if (component == null) continue;
             set.deleteComponent(entityID);
             if (bus != null) bus.emit(new ComponentRemovedEvent(entityID, component));
