@@ -58,6 +58,28 @@ public abstract class System<Context> {
         return INSTANCE.getService(type);
     }
 
+    protected <T> T registerService(Class<T> type, T service) {
+        return INSTANCE.registerService(type, service);
+    }
+
+    /** Removes an owned service only while the same instance is registered. */
+    protected <T> boolean unregisterService(Class<T> type, T service) {
+        return INSTANCE.unregisterService(type, service);
+    }
+
+    /**
+     * Called once during registration, after matching existing entities and before the
+     * first update. Acquire resources and publish services here.
+     */
+    public void onStart() {}
+
+    /**
+     * Called after removal from scheduling, including at scheduler shutdown.
+     * Release owned resources and unregister owned services here. Also called
+     * if startup fails, so handle partially initialized state.
+     */
+    public void onStop() {}
+
     public Signature genSignatureFromRequired(ComponentManager componentManager, int maxComponents) {
         Signature sig = new Signature(maxComponents);
         for (Class<? extends Component> componentType : requiredComponents) {

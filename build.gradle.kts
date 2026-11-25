@@ -34,15 +34,8 @@ if (lwjglUseMaven) {
     }
 
     dependencies {
-        api(platform("org.lwjgl:lwjgl-bom:$lwjglVersion"))
-        api("org.lwjgl", "lwjgl")
-        api("org.lwjgl", "lwjgl-glfw")
-        api("org.lwjgl", "lwjgl-opengl")
         implementation("org.lwjgl", "lwjgl-openal")
         implementation("org.lwjgl", "lwjgl-assimp")
-        api("org.lwjgl", "lwjgl-stb")
-        api("org.lwjgl", "lwjgl-vulkan")
-        api("org.lwjgl", "lwjgl-shaderc")
         runtimeOnly("org.lwjgl", "lwjgl",          classifier = "natives-$lwjglNatives")
         runtimeOnly("org.lwjgl", "lwjgl-glfw",     classifier = "natives-$lwjglNatives")
         runtimeOnly("org.lwjgl", "lwjgl-opengl",   classifier = "natives-$lwjglNatives")
@@ -77,14 +70,8 @@ if (lwjglUseMaven) {
     val libs = rootProject.properties["lwjgl_libs"] as? String ?: "lwjgl/"
 
     dependencies {
-        api(files("${libs}lwjgl/lwjgl.jar"))
-        api(files("${libs}lwjgl-glfw/lwjgl-glfw.jar"))
-        api(files("${libs}lwjgl-opengl/lwjgl-opengl.jar"))
         implementation(files("${libs}lwjgl-openal/lwjgl-openal.jar"))
         implementation(files("${libs}lwjgl-assimp/lwjgl-assimp.jar"))
-        api(files("${libs}lwjgl-stb/lwjgl-stb.jar"))
-        api(files("${libs}lwjgl-vulkan/lwjgl-vulkan.jar"))
-        api(files("${libs}lwjgl-shaderc/lwjgl-shaderc.jar"))
         runtimeOnly(files("${libs}lwjgl/lwjgl-natives-${lwjglNatives}.jar"))
         runtimeOnly(files("${libs}lwjgl-glfw/lwjgl-glfw-natives-${lwjglNatives}.jar"))
         runtimeOnly(files("${libs}lwjgl-opengl/lwjgl-opengl-natives-${lwjglNatives}.jar"))

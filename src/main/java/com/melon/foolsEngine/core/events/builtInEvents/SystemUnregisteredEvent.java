@@ -17,12 +17,28 @@ package com.melon.foolsEngine.core.events.builtInEvents;
 
 import com.melon.foolsEngine.core.ECS.system.System;
 import com.melon.foolsEngine.core.events.Event;
+import com.melon.foolsEngine.core.world.SystemManager;
 
-/** Fired when a system is unregistered from the SystemManager. */
+/** Queued after an instance is removed and its stop hook has run. */
 public class SystemUnregisteredEvent extends Event {
+    public final SystemManager systemManager;
     public final Class<? extends System> systemClass;
+    public final System<?> system;
 
+    /** @deprecated Supply the removed instance and its manager. */
+    @Deprecated
     public SystemUnregisteredEvent(Class<? extends System> systemClass) {
+        this(null, systemClass, null);
+    }
+
+    public SystemUnregisteredEvent(SystemManager systemManager, System<?> system) {
+        this(systemManager, system.getClass(), system);
+    }
+
+    private SystemUnregisteredEvent(SystemManager systemManager, Class<? extends System> systemClass,
+                                    System<?> system) {
+        this.systemManager = systemManager;
         this.systemClass = systemClass;
+        this.system = system;
     }
 }

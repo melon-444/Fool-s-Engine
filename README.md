@@ -154,7 +154,7 @@ src/main/java/com/melon/foolsEngine/
   api/                          # Public API (interfaces & resource types)
     input/                      # Input abstraction (InputManager, Action, devices)
     rendering/
-      render/                   # RenderFrame, RenderTarget, RenderThreadPool
+      render/                   # RenderFrame, RenderTarget
       resource/                 # Mesh, Texture, Material, Camera, Light, Shadow
       shader/                   # ShaderProgram interface
     windows/                    # Window, WindowsManager interfaces

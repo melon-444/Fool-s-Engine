@@ -24,37 +24,30 @@ import com.melon.foolsEngine.api.windows.Window;
 import com.melon.foolsEngine.core.ECS.system.ClientSystem;
 import com.melon.foolsEngine.core.ECS.system.ServerSystem;
 import com.melon.foolsEngine.core.ECS.system.System;
-import com.melon.foolsEngine.core.annotation.InstanceBusSubscriber;
-import com.melon.foolsEngine.core.annotation.SubscribeEvent;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.PostRenderEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.PreRenderEvent;
-import com.melon.foolsEngine.core.events.builtInEvents.SystemRegisteredEvent;
-import com.melon.foolsEngine.core.events.builtInEvents.SystemUnregisteredEvent;
-import com.melon.foolsEngine.util.logger.Logger;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-@InstanceBusSubscriber
 public class SystemScheduler {
 
     private static final long FIXED_DT_NS = 16_666_667L;
     private static final float FIXED_DT_S = FIXED_DT_NS * 1e-9f;
     private static final int MAX_FRAME_CATCHUP = 5;
-    private final Logger logger = new Logger("SysScheduler");
 
     private record ServerEntry(ServerSystem<?> system, Object ctx) {}
     private record ServerWave(List<ServerEntry> entries) {}
 
     private final List<ClientSystem> clientSystems = new ArrayList<>();
     private final List<ServerEntry> serverEntries = new ArrayList<>();
-    private final AtomicInteger regSeq = new AtomicInteger();
-    private final Map<Class<?>, Integer> regOrder = new ConcurrentHashMap<>();
+    private final SystemManager systemManager;
+    private List<System<?>> scheduledSystems = List.of();
 
     private List<ServerWave> serverPlan;
-    private boolean serverPlanDirty;
+    private boolean serverPlanDirty = true;
 
     private final ExecutorService workerPool;
     private final RenderFrame frame;
@@ -131,6 +124,7 @@ public class SystemScheduler {
     }
 
     public SystemScheduler(RenderFrame frame, GraphicsContext ctx, SystemManager systemManager) {
+        this.systemManager = Objects.requireNonNull(systemManager, "systemManager");
         this.frame = frame;
         this.ctx = ctx;
         this.headless = (frame == null || ctx == null);
@@ -149,57 +143,26 @@ public class SystemScheduler {
             sceneBack.setBackGroundColor(0.1f, 0.1f, 0.12f, 1.0f);
         }
 
-        scheduleSystem(systemManager);
-        EventBus.addListener(this);
     }
 
-    @SubscribeEvent
-    public void onSystemRegistered(SystemRegisteredEvent event) {
-        scheduleSystem(event.systemManager);
-    }
-
-    @SubscribeEvent
-    public void onSystemUnregistered(SystemUnregisteredEvent event) {
-        Class<? extends System> sc = event.systemClass;
-        clientSystems.removeIf(cs -> cs.getClass() == sc);
-        serverEntries.removeIf(se -> se.system.getClass() == sc);
-        regOrder.remove(sc);
-        serverPlanDirty = true;
-    }
-
-    private void scheduleSystem(SystemManager systemManager) {
-        for (System system : systemManager.getRegisteredSystems().values()) {
-            if (system instanceof ClientSystem cs)
-                registerClient(cs);
-            else if (system instanceof ServerSystem<?> ss)
-                registerServer(ss, ss.getContext());
+    private void refreshSchedule(List<System<?>> systems) {
+        if (systems == scheduledSystems) return;
+        clientSystems.clear();
+        serverEntries.clear();
+        for (System<?> system : systems) {
+            if (system instanceof ClientSystem client) {
+                clientSystems.add(client);
+            } else if (system instanceof ServerSystem<?> server) {
+                serverEntries.add(new ServerEntry(server, server.getContext()));
+            }
         }
+        clientSystems.sort(Comparator.comparingInt(ClientSystem::collectionOrder));
+        scheduledSystems = systems;
+        serverPlanDirty = true;
     }
 
     public boolean isHeadless() {
         return headless;
-    }
-
-    private <Context> void registerServer(ServerSystem<?> system, Context ctx) {
-        if (serverEntries.stream().anyMatch(se -> se.system == system)) return;
-        regOrder.putIfAbsent(system.getClass(), regSeq.getAndIncrement());
-        serverEntries.add(new ServerEntry(system, ctx));
-        serverPlanDirty = true;
-        logger.debug("new ServerSystem %s detected", system.getClass().getSimpleName());
-    }
-
-    private void registerClient(ClientSystem system) {
-        if (clientSystems.contains(system)) return;
-        regOrder.putIfAbsent(system.getClass(), regSeq.getAndIncrement());
-        clientSystems.add(system);
-        sortClientSystems();
-        logger.debug("new ClientSystem %s detected", system.getClass().getSimpleName());
-    }
-
-    private void sortClientSystems() {
-        clientSystems.sort(
-                Comparator.comparingInt(ClientSystem::collectionOrder)
-                        .thenComparingInt(cs -> regOrder.getOrDefault(cs.getClass(), Integer.MAX_VALUE)));
     }
 
     public void additionalRenderTask(Runnable task) {
@@ -282,16 +245,26 @@ public class SystemScheduler {
     }
 
     // ── main update ──
-    private com.melon.foolsEngine.api.input.InputManager inputManager;
+    private InputManager inputManager;
 
     /** Opts into frame sampling and fixed-step button state. Call on the update thread. */
-    public void manageInput(com.melon.foolsEngine.api.input.InputManager inputManager) {
+    public void manageInput(InputManager inputManager) {
         this.inputManager = inputManager;
     }
 
     public void update() {
+        systemManager.beginUpdate();
+        try {
+            updateFrame();
+        } finally {
+            systemManager.endUpdate();
+        }
+    }
+
+    private void updateFrame() {
         EventBus systemBus = EventBus.get("SystemBus");
         if (systemBus != null) systemBus.process();
+        refreshSchedule(systemManager.beginRunningSystems());
 
         long now = java.lang.System.nanoTime();
         long elapsed = now - lastFrameNs;
@@ -362,27 +335,33 @@ public class SystemScheduler {
                     sys.update(dt, entry.ctx());
                 }));
             }
-            for (Future<?> f : futures) {
-                try {
-                    f.get();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    cancelFutures(futures);
-                    throw new RuntimeException("ServerSystem wave interrupted", e);
-                } catch (ExecutionException e) {
-                    cancelFutures(futures);
-                    Throwable cause = e.getCause();
-                    if (cause instanceof RuntimeException re) throw re;
-                    throw new RuntimeException("ServerSystem execution failed", cause);
-                }
-            }
+            awaitWave(futures);
         }
     }
 
-    private void cancelFutures(List<Future<?>> futures) {
-        for (Future<?> f : futures) {
-            if (!f.isDone()) f.cancel(true);
+    private void awaitWave(List<Future<?>> futures) {
+        Throwable failure = null;
+        boolean interrupted = false;
+        for (Future<?> future : futures) {
+            for (;;) {
+                try {
+                    future.get();
+                    break;
+                } catch (InterruptedException exception) {
+                    interrupted = true;
+                    if (failure == null) failure = exception;
+                } catch (ExecutionException exception) {
+                    Throwable cause = exception.getCause();
+                    if (failure == null) failure = cause;
+                    else if (failure != cause) failure.addSuppressed(cause);
+                    break;
+                }
+            }
         }
+        if (interrupted) Thread.currentThread().interrupt();
+        if (failure instanceof RuntimeException runtime) throw runtime;
+        if (failure instanceof Error error) throw error;
+        if (failure != null) throw new IllegalStateException("ServerSystem wave failed", failure);
     }
 
     public RenderScene getScene() {
@@ -390,10 +369,38 @@ public class SystemScheduler {
     }
 
     public void shutdown() {
+        if (!systemManager.beginShutdown()) return;
         workerPool.shutdown();
-        if (!headless) {
-            ctx.makeCurrent();
-            frame.close();
+        boolean contextCurrent = false;
+        Throwable failure = null;
+        try {
+            if (!headless) {
+                try {
+                    ctx.makeCurrent();
+                    contextCurrent = true;
+                } catch (RuntimeException | Error cleanup) {
+                    failure = cleanup;
+                }
+            }
+            systemManager.stopAllSystems();
+        } catch (RuntimeException | Error cleanup) {
+            if (failure == null) failure = cleanup;
+            else if (failure != cleanup) failure.addSuppressed(cleanup);
+        } finally {
+            scheduledSystems = List.of();
+            serverPlan = List.of();
+            clientSystems.clear();
+            serverEntries.clear();
+            if (contextCurrent) {
+                try {
+                    frame.close();
+                } catch (RuntimeException | Error cleanup) {
+                    if (failure == null) failure = cleanup;
+                    else if (failure != cleanup) failure.addSuppressed(cleanup);
+                }
+            }
         }
+        if (failure instanceof RuntimeException runtime) throw runtime;
+        if (failure instanceof Error error) throw error;
     }
 }

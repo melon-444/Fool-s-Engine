@@ -15,5 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.core.events;
 
+/**
+ * Common base type for notifications dispatched by an {@link EventBus}.
+ * Subclasses define the payload. The bus dispatches an event to listeners for
+ * its concrete class and its event superclasses, including this base type.
+ * Queued events may be delivered after the publisher returns, so payloads
+ * should describe the notification at the time it was emitted.
+ */
 public abstract class Event {
 }

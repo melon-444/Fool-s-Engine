@@ -15,12 +15,25 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.core.events.builtInEvents;
 
+import com.melon.foolsEngine.core.ECS.system.System;
 import com.melon.foolsEngine.core.events.Event;
 import com.melon.foolsEngine.core.world.SystemManager;
 
+/** Queued after the specific system instance has started successfully. */
 public class SystemRegisteredEvent extends Event {
     public final SystemManager systemManager;
+    public final Class<? extends System> systemClass;
+    public final System<?> system;
+
+    /** @deprecated Supply the registered instance. */
+    @Deprecated
     public SystemRegisteredEvent(SystemManager systemManager) {
+        this(systemManager, null);
+    }
+
+    public SystemRegisteredEvent(SystemManager systemManager, System<?> system) {
         this.systemManager = systemManager;
+        this.system = system;
+        this.systemClass = system == null ? null : system.getClass();
     }
 }
