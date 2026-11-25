@@ -17,13 +17,15 @@ package com.melon.foolsEngine.core.ECS.system;
 
 import com.melon.foolsEngine.api.rendering.render.RenderScene;
 import com.melon.foolsEngine.api.rendering.resource.Camera;
+import com.melon.foolsEngine.api.util.OrthogonalProjection;
+import com.melon.foolsEngine.api.util.PerspectiveProjection;
 import com.melon.foolsEngine.core.ECS.basicComponents.CameraComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.TransformComponent;
 import com.melon.foolsEngine.core.FoolsEngine;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.MainCameraChangedEvent;
-import com.melon.foolsEngine.util.ProjectionType;
-import com.melon.foolsEngine.util.SparseSet;
+import com.melon.foolsEngine.api.util.ProjectionType;
+import com.melon.foolsEngine.api.util.SparseSet;
 import org.joml.Matrix4f;
 
 public class CameraCollector extends ClientSystem {
@@ -69,12 +71,12 @@ public class CameraCollector extends ClientSystem {
             view.set(t.getMatrix()).invert();
             proj.identity();
             if (cam.projectionType == ProjectionType.PERSPECTIVE) {
-                com.melon.foolsEngine.util.PerspectiveProjection persp =
-                        new com.melon.foolsEngine.util.PerspectiveProjection(cam.FOVy, INSTANCE.aspect, cam.near);
+                PerspectiveProjection persp =
+                        new PerspectiveProjection(cam.FOVy, INSTANCE.aspect, cam.near);
                 persp.get(proj);
             } else if (cam.projectionType == ProjectionType.ORTHOGRAPHIC) {
-                com.melon.foolsEngine.util.OrthogonalProjection orth =
-                        new com.melon.foolsEngine.util.OrthogonalProjection(
+                OrthogonalProjection orth =
+                        new OrthogonalProjection(
                                 cam.orthoSize * INSTANCE.aspect, cam.orthoSize, cam.near, cam.far);
                 orth.get(proj);
             } else throw new IllegalStateException("Unknown projection type");

@@ -13,24 +13,21 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-package com.melon.foolsEngine.util;
-
-import com.melon.foolsEngine.api.rendering.resource.texture.TextureManager;
+package com.melon.foolsEngine.api.util;
 
 /**
- * Controls how {@link TextureManager} handles images whose dimensions
- * differ from the target texture-array size.
+ * The render queue a {@link com.melon.foolsEngine.api.rendering.resource.Material}
+ * belongs to.
+ *
+ * <p>A material selects its own pipeline by declaring a queue. A CORE
+ * {@link com.melon.foolsEngine.api.rendering.shader.ShaderPass} declares the
+ * queue it renders; the renderer only submits commands whose material queue
+ * matches the pass's queue. This is the dependency direction: materials pick
+ * their pass, not the other way around.</p>
  */
-public enum LoadMode {
-    /** Scale the image to fit the array dimensions (nearest-neighbor). Default. */
-    STRETCH,
-
-    /**
-     * If the image is larger: crop the top-left region to fit.
-     * If smaller: wrap the remaining area using the configured {@link WrapMode}.
-     */
-    CROP_WRAP,
-
-    /** Reject images whose dimensions differ from the array. */
-    STRICT
+public enum RenderQueue {
+    /** Default opaque geometry. Drawn first with depth writes enabled. */
+    OPAQUE,
+    /** Transparent / blended geometry. Drawn after OPAQUE, back-to-front. */
+    TRANSPARENT
 }

@@ -26,7 +26,7 @@ import com.melon.foolsEngine.api.rendering.shader.ShaderProgram;
 import com.melon.foolsEngine.api.windows.WindowsManager;
 import com.melon.foolsEngine.backend.JavaSound.JavaSoundAudioSystem;
 import com.melon.foolsEngine.backend.OpenGL.GLInternalFactory;
-import com.melon.foolsEngine.util.logger.Logger;
+import com.melon.foolsEngine.api.util.logger.Logger;
 
 public abstract class InternalFactoryStub implements APIFactory {
 

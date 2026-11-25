@@ -25,7 +25,7 @@ import com.melon.foolsEngine.core.ECS.system.TextureManagerCollector;
 import com.melon.foolsEngine.core.ECS.system.UiCollector;
 import com.melon.foolsEngine.core.annotation.OnlyIn;
 import com.melon.foolsEngine.core.world.SystemManager;
-import com.melon.foolsEngine.util.Distribution;
+import com.melon.foolsEngine.api.util.Distribution;
 
 /**
  * Registers the client systems that make up the default engine runtime.

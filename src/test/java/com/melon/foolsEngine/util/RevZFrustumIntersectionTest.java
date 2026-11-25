@@ -17,6 +17,7 @@ package com.melon.foolsEngine.util;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.melon.foolsEngine.api.util.RevZFrustumIntersection;
 import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 

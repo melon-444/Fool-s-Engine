@@ -17,7 +17,7 @@ package com.melon.foolsEngine.core.ECS.basicComponents;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.melon.foolsEngine.util.ProjectionType;
+import com.melon.foolsEngine.api.util.ProjectionType;
 import org.junit.jupiter.api.Test;
 
 class CameraComponentTest {

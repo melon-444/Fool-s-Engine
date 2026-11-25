@@ -18,12 +18,10 @@ package com.melon.foolsEngine.api.rendering.resource;
 import com.melon.foolsEngine.api.rendering.render.RenderTarget;
 import com.melon.foolsEngine.api.rendering.resource.shadow.ShadowInfo;
 import com.melon.foolsEngine.api.rendering.resource.shadow.ShadowManager;
-import com.melon.foolsEngine.util.LightType;
-import com.melon.foolsEngine.util.OrthogonalProjection;
-import com.melon.foolsEngine.util.PerspectiveProjection;
+import com.melon.foolsEngine.api.util.LightType;
+import com.melon.foolsEngine.api.util.PerspectiveProjection;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
 
 import java.util.List;
 

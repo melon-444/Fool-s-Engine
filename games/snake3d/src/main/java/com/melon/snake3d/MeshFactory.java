@@ -1,7 +1,7 @@
 package com.melon.snake3d;
 
 import com.melon.foolsEngine.api.rendering.resource.MeshData;
-import com.melon.foolsEngine.util.VertexLayout;
+import com.melon.foolsEngine.api.util.VertexLayout;
 
 import java.util.ArrayList;
 import java.util.List;

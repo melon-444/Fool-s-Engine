@@ -16,7 +16,7 @@
 package com.melon.foolsEngine.core.ECS.system;
 
 import com.melon.foolsEngine.core.FoolsEngine;
-import com.melon.foolsEngine.util.Distribution;
+import com.melon.foolsEngine.api.util.Distribution;
 import com.melon.foolsEngine.core.annotation.OnlyIn;
 
 import java.util.Set;

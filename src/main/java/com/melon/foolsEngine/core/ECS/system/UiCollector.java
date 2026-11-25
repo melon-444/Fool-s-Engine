@@ -21,7 +21,7 @@ import com.melon.foolsEngine.api.rendering.ui.UiDrawList.WorldAnchor;
 import com.melon.foolsEngine.core.ECS.basicComponents.TransformComponent;
 import com.melon.foolsEngine.core.ECS.basicComponents.UiComponent;
 import com.melon.foolsEngine.core.FoolsEngine;
-import com.melon.foolsEngine.util.SparseSet;
+import com.melon.foolsEngine.api.util.SparseSet;
 import org.joml.Vector3f;
 
 public final class UiCollector extends ClientSystem {

@@ -24,7 +24,7 @@ import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.ShadowLayerAllocatedEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.ShadowLayerReleasedEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.ShadowPassPreparedEvent;
-import com.melon.foolsEngine.util.OrthogonalProjection;
+import com.melon.foolsEngine.api.util.OrthogonalProjection;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;

@@ -13,9 +13,31 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-package com.melon.foolsEngine.util;
+package com.melon.foolsEngine.api.util;
 
-public enum ProjectionType {
-    PERSPECTIVE,
-    ORTHOGRAPHIC
+import org.joml.Matrix4f;
+
+public final class PerspectiveProjection implements Projection {
+
+    public float fov;
+    public float aspect;
+    public float near;
+
+    public PerspectiveProjection(float fov, float aspect, float near) {
+        this.fov = fov;
+        this.aspect = aspect;
+        this.near = near;
+    }
+
+    @Override
+    public Matrix4f get(Matrix4f dest) {
+        float f = (float) (1.0 / Math.tan(Math.toRadians(fov * 0.5)));
+
+        return dest.set(
+                f / aspect, 0, 0, 0,
+                0, f, 0, 0,
+                0, 0, 0, -1,
+                0, 0, near, 0
+        );
+    }
 }

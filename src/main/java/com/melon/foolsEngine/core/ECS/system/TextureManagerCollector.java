@@ -18,7 +18,7 @@ package com.melon.foolsEngine.core.ECS.system;
 import com.melon.foolsEngine.api.rendering.render.RenderScene;
 import com.melon.foolsEngine.core.ECS.basicComponents.TextureManagerComponent;
 import com.melon.foolsEngine.core.FoolsEngine;
-import com.melon.foolsEngine.util.SparseSet;
+import com.melon.foolsEngine.api.util.SparseSet;
 
 public class TextureManagerCollector extends ClientSystem {
 

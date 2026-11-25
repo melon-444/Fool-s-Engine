@@ -23,9 +23,8 @@ import com.melon.foolsEngine.api.rendering.resource.texture.Texture;
 import com.melon.foolsEngine.core.ECS.basicComponents.*;
 import com.melon.foolsEngine.core.bootstrap.EngineBoot;
 import com.melon.foolsEngine.core.ECS.entity.EntityFactory;
-import com.melon.foolsEngine.util.MeshImporter;
-import com.melon.foolsEngine.util.FbxRotationRepair;
-import com.melon.foolsEngine.util.logger.Logger;
+import com.melon.foolsEngine.api.util.MeshImporter;
+import com.melon.foolsEngine.api.util.FbxRotationRepair;
 import org.joml.Vector3f;
 
 import javax.imageio.ImageIO;

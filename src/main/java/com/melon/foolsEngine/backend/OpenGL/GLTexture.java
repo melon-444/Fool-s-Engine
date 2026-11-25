@@ -20,7 +20,7 @@ import com.melon.foolsEngine.api.rendering.resource.texture.Texture;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.TextureDestroyedEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.TextureLoadedEvent;
-import com.melon.foolsEngine.util.ImageFormatDetector;
+import com.melon.foolsEngine.api.util.ImageFormatDetector;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;

@@ -25,7 +25,7 @@ import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.ServiceRegisteredEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.ServiceUnregisteredEvent;
 import com.melon.foolsEngine.core.world.*;
-import com.melon.foolsEngine.util.logger.Logger;
+import com.melon.foolsEngine.api.util.logger.Logger;
 
 import java.util.Map;
 import java.util.Objects;
@@ -167,6 +167,7 @@ public class FoolsEngine {
 
     /**
      * Update setting in files, currently they are merely useless.
+     * TODO:make it useful
      */
     public void updateSettings() {
         aspect = (float) width / (float) height;

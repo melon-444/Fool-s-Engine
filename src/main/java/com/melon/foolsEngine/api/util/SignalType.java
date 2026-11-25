@@ -13,8 +13,8 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-package com.melon.foolsEngine.util;
+package com.melon.foolsEngine.api.util;
 
-public enum LightType {
-    PARALLEL,POINT,SPOT
+public enum SignalType {
+    BUTTON,AXIS_1D,AXIS_1DDel,AXIS_2D,AXIS_2DDel;
 }

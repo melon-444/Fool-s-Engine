@@ -19,7 +19,7 @@ import com.melon.foolsEngine.api.rendering.resource.Light;
 import com.melon.foolsEngine.api.rendering.resource.LightEnvironment;
 import com.melon.foolsEngine.api.rendering.render.RenderScene;
 import com.melon.foolsEngine.api.rendering.resource.shadow.ShadowManager;
-import com.melon.foolsEngine.util.LightType;
+import com.melon.foolsEngine.api.util.LightType;
 import imgui.ImGuiIO;
 import org.joml.Vector3f;
 

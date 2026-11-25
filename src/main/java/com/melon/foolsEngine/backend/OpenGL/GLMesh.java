@@ -20,7 +20,7 @@ import com.melon.foolsEngine.api.rendering.resource.MeshData;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.MeshDestroyedEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.MeshUploadedEvent;
-import com.melon.foolsEngine.util.VertexLayout;
+import com.melon.foolsEngine.api.util.VertexLayout;
 import org.lwjgl.BufferUtils;
 
 import java.nio.IntBuffer;

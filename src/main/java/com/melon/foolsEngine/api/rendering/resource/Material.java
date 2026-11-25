@@ -17,7 +17,7 @@ package com.melon.foolsEngine.api.rendering.resource;
 
 import com.melon.foolsEngine.api.rendering.resource.texture.Texture;
 import com.melon.foolsEngine.api.rendering.shader.ShaderProgram;
-import com.melon.foolsEngine.util.RenderQueue;
+import com.melon.foolsEngine.api.util.RenderQueue;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;

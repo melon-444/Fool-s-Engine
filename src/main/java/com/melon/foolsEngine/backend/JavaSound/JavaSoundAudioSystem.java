@@ -18,7 +18,7 @@ package com.melon.foolsEngine.backend.JavaSound;
 import com.melon.foolsEngine.api.audio.AudioClip;
 import com.melon.foolsEngine.api.audio.AudioSource;
 import com.melon.foolsEngine.api.audio.AudioSystem;
-import com.melon.foolsEngine.util.PcmSound;
+import com.melon.foolsEngine.api.util.PcmSound;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.Clip;

@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.core.annotation;
 
-import com.melon.foolsEngine.util.Distribution;
+import com.melon.foolsEngine.api.util.Distribution;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

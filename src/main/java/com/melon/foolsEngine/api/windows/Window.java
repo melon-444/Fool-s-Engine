@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.api.windows;
 
-import com.melon.foolsEngine.util.CursorMode;
+import com.melon.foolsEngine.api.util.CursorMode;
 
 import java.util.List;
 

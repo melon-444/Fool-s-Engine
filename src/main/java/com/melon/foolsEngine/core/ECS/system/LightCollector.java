@@ -24,7 +24,7 @@ import com.melon.foolsEngine.core.FoolsEngine;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.LightAddedEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.LightRemovedEvent;
-import com.melon.foolsEngine.util.SparseSet;
+import com.melon.foolsEngine.api.util.SparseSet;
 import org.joml.Matrix4f;
 
 import java.util.HashMap;

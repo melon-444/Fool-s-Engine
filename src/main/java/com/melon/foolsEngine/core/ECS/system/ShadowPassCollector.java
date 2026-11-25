@@ -24,7 +24,7 @@ import com.melon.foolsEngine.api.rendering.resource.shadow.ShadowManager;
 import com.melon.foolsEngine.api.rendering.resource.shadow.ShadowPassContext;
 import com.melon.foolsEngine.core.FoolsEngine;
 import com.melon.foolsEngine.core.annotation.OnlyIn;
-import com.melon.foolsEngine.util.Distribution;
+import com.melon.foolsEngine.api.util.Distribution;
 import org.joml.Matrix4f;
 
 /**

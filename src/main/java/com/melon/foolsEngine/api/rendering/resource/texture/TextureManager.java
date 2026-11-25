@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.api.rendering.resource.texture;
 
-import com.melon.foolsEngine.util.LoadMode;
-import com.melon.foolsEngine.util.WrapMode;
+import com.melon.foolsEngine.api.util.LoadMode;
+import com.melon.foolsEngine.api.util.WrapMode;
 
 import java.nio.file.Path;
 import java.util.List;

@@ -18,8 +18,8 @@ package com.melon.foolsEngine.core.ECS.system;
 import com.melon.foolsEngine.core.ECS.basicComponents.Component;
 import com.melon.foolsEngine.core.FoolsEngine;
 import com.melon.foolsEngine.core.world.ComponentManager;
-import com.melon.foolsEngine.util.Signature;
-import com.melon.foolsEngine.util.SparseSet;
+import com.melon.foolsEngine.api.util.Signature;
+import com.melon.foolsEngine.api.util.SparseSet;
 
 import java.util.HashSet;
 import java.util.Set;

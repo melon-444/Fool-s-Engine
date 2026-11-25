@@ -13,21 +13,22 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-package com.melon.foolsEngine.util;
+package com.melon.foolsEngine.api.util;
 
 /**
- * The render queue a {@link com.melon.foolsEngine.api.rendering.resource.Material}
- * belongs to.
- *
- * <p>A material selects its own pipeline by declaring a queue. A CORE
- * {@link com.melon.foolsEngine.api.rendering.shader.ShaderPass} declares the
- * queue it renders; the renderer only submits commands whose material queue
- * matches the pass's queue. This is the dependency direction: materials pick
- * their pass, not the other way around.</p>
+ * Wrapping strategy used by {@link LoadMode#CROP_WRAP}
+ * when the source image is smaller than the target texture-array dimensions.
  */
-public enum RenderQueue {
-    /** Default opaque geometry. Drawn first with depth writes enabled. */
-    OPAQUE,
-    /** Transparent / blended geometry. Drawn after OPAQUE, back-to-front. */
-    TRANSPARENT
+public enum WrapMode {
+    /** Fill uncovered pixels with transparent black RGBA(0,0,0,0). */
+    CLAMP_TO_BORDER,
+
+    /** Tile the image repeatedly to fill the area. */
+    REPEAT,
+
+    /** Tile the image with mirror-flipping at every tile boundary. */
+    MIRRORED_REPEAT,
+
+    /** Extend the edge pixels outward to fill the area. */
+    CLAMP_TO_EDGE
 }

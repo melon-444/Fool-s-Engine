@@ -17,7 +17,7 @@ package com.melon.foolsEngine.backend.OpenGL;
 
 import com.melon.foolsEngine.api.rendering.render.GraphicsContext;
 import com.melon.foolsEngine.api.windows.Window;
-import com.melon.foolsEngine.util.CursorMode;
+import com.melon.foolsEngine.api.util.CursorMode;
 import java.nio.DoubleBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayList;

@@ -18,7 +18,7 @@ package com.melon.foolsEngine.backend.OpenAL;
 import com.melon.foolsEngine.api.audio.AudioClip;
 import com.melon.foolsEngine.api.audio.AudioSource;
 import com.melon.foolsEngine.api.audio.AudioSystem;
-import com.melon.foolsEngine.util.PcmSound;
+import com.melon.foolsEngine.api.util.PcmSound;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;

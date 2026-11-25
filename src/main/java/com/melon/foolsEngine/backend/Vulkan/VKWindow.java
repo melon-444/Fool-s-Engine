@@ -17,7 +17,7 @@ package com.melon.foolsEngine.backend.Vulkan;
 
 import com.melon.foolsEngine.api.rendering.render.GraphicsContext;
 import com.melon.foolsEngine.api.windows.Window;
-import com.melon.foolsEngine.util.CursorMode;
+import com.melon.foolsEngine.api.util.CursorMode;
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.glfw.GLFWVulkan;
 import org.lwjgl.system.MemoryStack;

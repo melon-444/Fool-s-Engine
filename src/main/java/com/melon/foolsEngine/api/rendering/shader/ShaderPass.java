@@ -18,7 +18,7 @@ package com.melon.foolsEngine.api.rendering.shader;
 import com.melon.foolsEngine.api.rendering.render.RenderTarget;
 import com.melon.foolsEngine.api.rendering.resource.Camera;
 import com.melon.foolsEngine.api.rendering.resource.Material;
-import com.melon.foolsEngine.util.RenderQueue;
+import com.melon.foolsEngine.api.util.RenderQueue;
 
 import java.util.ArrayList;
 import java.util.Collections;

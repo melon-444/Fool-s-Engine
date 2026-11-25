@@ -13,8 +13,24 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-package com.melon.foolsEngine.util;
+package com.melon.foolsEngine.api.util;
 
-public enum SignalType {
-    BUTTON,AXIS_1D,AXIS_1DDel,AXIS_2D,AXIS_2DDel;
+import com.melon.foolsEngine.api.rendering.resource.texture.TextureManager;
+
+/**
+ * Controls how {@link TextureManager} handles images whose dimensions
+ * differ from the target texture-array size.
+ */
+public enum LoadMode {
+    /** Scale the image to fit the array dimensions (nearest-neighbor). Default. */
+    STRETCH,
+
+    /**
+     * If the image is larger: crop the top-left region to fit.
+     * If smaller: wrap the remaining area using the configured {@link WrapMode}.
+     */
+    CROP_WRAP,
+
+    /** Reject images whose dimensions differ from the array. */
+    STRICT
 }

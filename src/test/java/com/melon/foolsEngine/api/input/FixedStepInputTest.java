@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.api.input;
 
-import com.melon.foolsEngine.util.SignalType;
+import com.melon.foolsEngine.api.util.SignalType;
 import org.joml.Vector2f;
 import org.junit.jupiter.api.Test;
 

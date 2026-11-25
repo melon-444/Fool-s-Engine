@@ -17,8 +17,8 @@ package com.melon.foolsEngine.backend.Vulkan;
 
 import com.melon.foolsEngine.api.rendering.resource.texture.Texture;
 import com.melon.foolsEngine.api.rendering.resource.texture.TextureManager;
-import com.melon.foolsEngine.util.LoadMode;
-import com.melon.foolsEngine.util.WrapMode;
+import com.melon.foolsEngine.api.util.LoadMode;
+import com.melon.foolsEngine.api.util.WrapMode;
 
 import java.nio.file.Path;
 import java.util.Collections;

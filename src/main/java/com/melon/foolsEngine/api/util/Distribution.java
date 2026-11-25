@@ -13,22 +13,9 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
-package com.melon.foolsEngine.util;
+package com.melon.foolsEngine.api.util;
 
-/**
- * Wrapping strategy used by {@link LoadMode#CROP_WRAP}
- * when the source image is smaller than the target texture-array dimensions.
- */
-public enum WrapMode {
-    /** Fill uncovered pixels with transparent black RGBA(0,0,0,0). */
-    CLAMP_TO_BORDER,
-
-    /** Tile the image repeatedly to fill the area. */
-    REPEAT,
-
-    /** Tile the image with mirror-flipping at every tile boundary. */
-    MIRRORED_REPEAT,
-
-    /** Extend the edge pixels outward to fill the area. */
-    CLAMP_TO_EDGE
+public enum Distribution {
+    Client,
+    Dedicated_Server
 }

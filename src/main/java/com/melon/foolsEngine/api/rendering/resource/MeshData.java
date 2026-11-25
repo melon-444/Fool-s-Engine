@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.api.rendering.resource;
 
-import com.melon.foolsEngine.util.VertexLayout;
+import com.melon.foolsEngine.api.util.VertexLayout;
 
 /**
  * Raw mesh data ready for GPU upload.
