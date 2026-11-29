@@ -60,6 +60,10 @@ public class SystemManager {
         Instance = engineInstance;
     }
 
+    FoolsEngine engine() {
+        return Instance;
+    }
+
     /** Registers and starts a system between updates or during the initial event phase. */
     public synchronized <T extends System<?>> T registerSystem(Class<T> systemClass) {
         checkLifecyclePhase();

@@ -44,12 +44,12 @@ class ServiceLifecycleTest {
 
         @SubscribeEvent
         public void onRegistered(ServiceRegisteredEvent event) {
-            if (event.engine == engine) events.add(event);
+            if (event.engine == engine && event.serviceType == Service.class) events.add(event);
         }
 
         @SubscribeEvent
         public void onUnregistered(ServiceUnregisteredEvent event) {
-            if (event.engine == engine) events.add(event);
+            if (event.engine == engine && event.serviceType == Service.class) events.add(event);
         }
     }
 

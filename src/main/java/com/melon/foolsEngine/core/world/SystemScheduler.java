@@ -20,15 +20,16 @@ import com.melon.foolsEngine.api.rendering.render.GraphicsContext;
 import com.melon.foolsEngine.api.rendering.render.RenderFrame;
 import com.melon.foolsEngine.api.rendering.render.RenderScene;
 import com.melon.foolsEngine.api.rendering.ui.UiInteraction;
+import com.melon.foolsEngine.api.util.AsyncScheduler;
 import com.melon.foolsEngine.api.windows.Window;
 import com.melon.foolsEngine.core.ECS.system.ClientSystem;
 import com.melon.foolsEngine.core.ECS.system.ServerSystem;
 import com.melon.foolsEngine.core.ECS.system.System;
+import com.melon.foolsEngine.core.async.JavaAsyncScheduler;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.PostRenderEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.PreRenderEvent;
 import java.util.*;
-import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -49,7 +50,7 @@ public class SystemScheduler {
     private List<ServerWave> serverPlan;
     private boolean serverPlanDirty = true;
 
-    private final ExecutorService workerPool;
+    private final JavaAsyncScheduler defaultAsyncScheduler;
     private final RenderFrame frame;
     private final GraphicsContext ctx;
     private final boolean headless;
@@ -129,13 +130,6 @@ public class SystemScheduler {
         this.ctx = ctx;
         this.headless = (frame == null || ctx == null);
 
-        int workers = Math.max(1, Runtime.getRuntime().availableProcessors() - 1);
-        workerPool = Executors.newFixedThreadPool(workers, r -> {
-            Thread t = new Thread(r, "FoolsEngine-Logic-" + r.hashCode() % 100);
-            t.setDaemon(true);
-            return t;
-        });
-
         if (!headless) {
             sceneFront = new RenderScene();
             sceneBack = new RenderScene();
@@ -143,6 +137,9 @@ public class SystemScheduler {
             sceneBack.setBackGroundColor(0.1f, 0.1f, 0.12f, 1.0f);
         }
 
+        int workers = Math.max(1, Runtime.getRuntime().availableProcessors() - 1);
+        defaultAsyncScheduler = new JavaAsyncScheduler(workers);
+        systemManager.engine().registerService(AsyncScheduler.class, defaultAsyncScheduler);
     }
 
     private void refreshSchedule(List<System<?>> systems) {
@@ -327,41 +324,16 @@ public class SystemScheduler {
     private void runServerWaves(float dt) {
         if (serverPlan == null || serverPlan.isEmpty()) return;
 
+        AsyncScheduler scheduler = systemManager.engine().getService(AsyncScheduler.class);
+        if (scheduler == null) scheduler = defaultAsyncScheduler;
         for (ServerWave wave : serverPlan) {
-            List<Future<?>> futures = new ArrayList<>();
+            List<Runnable> tasks = new ArrayList<>(wave.entries().size());
             for (ServerEntry entry : wave.entries()) {
                 ServerSystem sys = entry.system;
-                futures.add(workerPool.submit(() -> {
-                    sys.update(dt, entry.ctx());
-                }));
+                tasks.add(() -> sys.update(dt, entry.ctx()));
             }
-            awaitWave(futures);
+            scheduler.runBatch(tasks);
         }
-    }
-
-    private void awaitWave(List<Future<?>> futures) {
-        Throwable failure = null;
-        boolean interrupted = false;
-        for (Future<?> future : futures) {
-            for (;;) {
-                try {
-                    future.get();
-                    break;
-                } catch (InterruptedException exception) {
-                    interrupted = true;
-                    if (failure == null) failure = exception;
-                } catch (ExecutionException exception) {
-                    Throwable cause = exception.getCause();
-                    if (failure == null) failure = cause;
-                    else if (failure != cause) failure.addSuppressed(cause);
-                    break;
-                }
-            }
-        }
-        if (interrupted) Thread.currentThread().interrupt();
-        if (failure instanceof RuntimeException runtime) throw runtime;
-        if (failure instanceof Error error) throw error;
-        if (failure != null) throw new IllegalStateException("ServerSystem wave failed", failure);
     }
 
     public RenderScene getScene() {
@@ -369,8 +341,12 @@ public class SystemScheduler {
     }
 
     public void shutdown() {
+        if (defaultAsyncScheduler.isWorkerThread()) {
+            throw new IllegalStateException("Shut down the scheduler from outside its worker pool");
+        }
         if (!systemManager.beginShutdown()) return;
-        workerPool.shutdown();
+        defaultAsyncScheduler.close();
+        systemManager.engine().unregisterService(AsyncScheduler.class, defaultAsyncScheduler);
         boolean contextCurrent = false;
         Throwable failure = null;
         try {

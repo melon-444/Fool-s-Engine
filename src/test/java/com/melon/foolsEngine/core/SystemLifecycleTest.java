@@ -15,22 +15,48 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package com.melon.foolsEngine.core;
 
+import com.melon.foolsEngine.api.util.AsyncScheduler;
 import com.melon.foolsEngine.core.ECS.system.ServerSystem;
 import com.melon.foolsEngine.core.annotation.InstanceBusSubscriber;
 import com.melon.foolsEngine.core.annotation.SubscribeEvent;
+import com.melon.foolsEngine.core.async.JavaAsyncScheduler;
 import com.melon.foolsEngine.core.events.Event;
 import com.melon.foolsEngine.core.events.EventBus;
 import com.melon.foolsEngine.core.events.builtInEvents.SystemRegisteredEvent;
 import com.melon.foolsEngine.core.events.builtInEvents.SystemUnregisteredEvent;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.RejectedExecutionException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SystemLifecycleTest {
+    @Test
+    void ownsTheDefaultAsyncServiceAndLeavesAReplacementToItsOwner() throws Exception {
+        FoolsEngine engine = new FoolsEngine(8, 32, 1, 1, true, null);
+        AsyncScheduler defaultScheduler = engine.getService(AsyncScheduler.class);
+        try (JavaAsyncScheduler replacement = new JavaAsyncScheduler(1)) {
+            assertNotNull(defaultScheduler);
+            assertEquals(42, defaultScheduler.submit(() -> 42).await());
+            engine.registerService(AsyncScheduler.class, replacement);
+            AsyncProbeSystem system = engine.systemManager.registerSystem(AsyncProbeSystem.class);
+            Thread.sleep(Duration.ofMillis(25));
+            engine.systemScheduler.update();
+            assertTrue(system.ranOnRegisteredWorker);
+
+            engine.systemScheduler.shutdown();
+            assertThrows(RejectedExecutionException.class, () -> defaultScheduler.submit(() -> 0));
+            assertSame(replacement, engine.getService(AsyncScheduler.class));
+            assertEquals(42, replacement.submit(() -> 42).await());
+        } finally {
+            engine.systemScheduler.shutdown();
+        }
+    }
+
     @Test
     void notifiesExactInstancesAndDetachesAnnotationListeners() {
         EventBus bus = systemBus();
@@ -61,6 +87,7 @@ class SystemLifecycleTest {
             assertEquals(1, second.probes);
             assertEquals(1, second.stops);
             assertTrue(engine.systemManager.getRegisteredSystems().isEmpty());
+            assertNull(engine.getService(AsyncScheduler.class));
             assertEquals(List.of(first, first, second, second), notifications);
             assertThrows(IllegalStateException.class, engine.systemScheduler::update);
         } finally {
@@ -91,6 +118,20 @@ class SystemLifecycleTest {
     }
 
     static final class ProbeEvent extends Event {}
+
+    public static final class AsyncProbeSystem extends ServerSystem<Void> {
+        boolean ranOnRegisteredWorker;
+
+        public AsyncProbeSystem(FoolsEngine engine) {
+            super(engine, null);
+        }
+
+        @Override
+        public void update(float dt, Void context) {
+            JavaAsyncScheduler scheduler = (JavaAsyncScheduler) getService(AsyncScheduler.class);
+            ranOnRegisteredWorker = scheduler.isWorkerThread();
+        }
+    }
 
     @InstanceBusSubscriber
     public static final class ListeningSystem extends ServerSystem<Void> {
